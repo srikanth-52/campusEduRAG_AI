@@ -103,20 +103,26 @@ DATABASE_URL = (
     or os.getenv('POSTGRES_URL')
     or os.getenv('POSTGRES_PRISMA_URL')
     or ''
-).strip()
+).strip().strip('"').strip("'")
 
 if DATABASE_URL:
     import dj_database_url
+    from django.core.exceptions import ImproperlyConfigured
 
-    DATABASES = {
-        'default': dj_database_url.parse(
-            DATABASE_URL,
-            conn_max_age=0,  # Required for Vercel serverless + Supabase Transaction Pooler (port 6543)
-            ssl_require=True,
+    db_config = dj_database_url.parse(
+        DATABASE_URL,
+        conn_max_age=0,  # Required for Vercel serverless + Supabase Transaction Pooler (port 6543)
+        ssl_require=True,
+    )
+    if db_config.get('ENGINE') == 'django.db.backends.postgresql' and not db_config.get('NAME'):
+        raise ImproperlyConfigured(
+            "DATABASE_URL is missing the database name (expected `/postgres` at the end, "
+            "or a special character like `@`, `#`, `?`, `/` in the password is not URL-encoded). "
+            "Format: postgresql://postgres.<PROJECT_REF>:<URL_ENCODED_PASSWORD>@<POOLER_HOST>:5432/postgres?sslmode=require"
         )
-    }
     # Required for PgBouncer transaction pooling on Supabase
-    DATABASES['default']['DISABLE_SERVER_SIDE_CURSORS'] = True
+    db_config['DISABLE_SERVER_SIDE_CURSORS'] = True
+    DATABASES = {'default': db_config}
 else:
     DATABASES = {
         'default': {
