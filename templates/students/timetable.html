@@ -1,0 +1,51 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}Class Timetable | Student Portal{% endblock %}
+{% block page_heading %}Weekly Class Timetable{% endblock %}
+
+{% block content %}
+<div class="container-fluid">
+    <div class="card-custom">
+        <div class="card-custom-header">
+            <div>
+                <h6 class="card-custom-title mb-0">
+                    <i class="fas fa-calendar-days text-primary"></i> 
+                    Schedule for {{ student.department.name }} &bull; Semester {{ student.semester }} (Section {{ student.section }})
+                </h6>
+                <small class="text-muted">Batch {{ student.batch_year }}</small>
+            </div>
+        </div>
+        <div class="card-custom-body p-3">
+            <div class="row g-4">
+                {% for day_name, day_info in schedule.items %}
+                <div class="col-md-6 col-xl-4">
+                    <div class="card h-100 rounded-3 border {% if day_info.is_today %}border-primary border-2 shadow-sm{% else %}border-light-subtle{% endif %}">
+                        <div class="card-header {% if day_info.is_today %}bg-primary text-white{% else %}bg-light text-dark{% endif %} py-2 px-3 d-flex justify-content-between align-items-center">
+                            <span class="fw-bold">{{ day_name }}</span>
+                            {% if day_info.is_today %}
+                                <span class="badge bg-white text-primary rounded-pill" style="font-size: 0.7rem;">TODAY</span>
+                            {% endif %}
+                        </div>
+                        <div class="card-body p-2">
+                            {% for cl in day_info.classes %}
+                            <div class="p-2 mb-2 rounded-2 bg-light border small">
+                                <div class="d-flex justify-content-between align-items-center mb-1">
+                                    <span class="badge bg-primary-subtle text-primary fw-bold">{{ cl.start_time|time:"H:i" }} - {{ cl.end_time|time:"H:i" }}</span>
+                                    <span class="badge bg-light text-dark border">{{ cl.room_number }}</span>
+                                </div>
+                                <div class="fw-bold text-dark">{{ cl.subject.name }}</div>
+                                <div class="text-muted" style="font-size: 0.75rem;">Faculty: {{ cl.faculty.display_name|default:"TBA" }}</div>
+                            </div>
+                            {% empty %}
+                            <p class="text-muted text-center py-3 small mb-0">No scheduled classes</p>
+                            {% endfor %}
+                        </div>
+                    </div>
+                </div>
+                {% endfor %}
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

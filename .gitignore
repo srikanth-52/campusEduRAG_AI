@@ -1,0 +1,37 @@
+# Environment & Secrets
+.env
+.env.*
+!.env.example
+
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+*.egg-info/
+dist/
+build/
+
+# Virtual Environments
+.venv/
+venv/
+ENV/
+
+# Django
+*.log
+db.sqlite3
+db.sqlite3-journal
+staticfiles/
+media/
+
+# Generated RAG Vector Store (rebuilt via: python manage.py seed_data)
+vector_db/
+
+# IDE & Tooling
+.vscode/
+.idea/
+.sf/
+
+# OS Files
+.DS_Store
+Thumbs.db

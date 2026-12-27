@@ -1,0 +1,148 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}Verify Marks Batch | HOD Portal{% endblock %}
+{% block page_heading %}Department HOD Verification & Forwarding{% endblock %}
+
+{% block content %}
+<div class="container-fluid">
+    <!-- Breadcrumb -->
+    <div class="mb-3">
+        <a href="{% url 'faculty:hod_marks_review_list' %}" class="btn btn-sm btn-light border rounded-pill px-3">
+            <i class="fas fa-arrow-left me-1"></i> Back to HOD Review Queue
+        </a>
+    </div>
+
+    <!-- Batch Summary Banner -->
+    <div class="card-custom shadow-sm border-0 mb-4 bg-white">
+        <div class="card-custom-header p-3 bg-light d-flex flex-wrap justify-content-between align-items-center gap-2">
+            <div>
+                <span class="badge bg-primary px-3 py-1 mb-1">STAGE 2: HEAD OF DEPARTMENT (HOD) VERIFICATION</span>
+                <h5 class="card-custom-title mb-0 fw-bold text-dark">
+                    {{ batch.subject.code }}: {{ batch.subject.name }} &bull; {{ batch.exam.name }}
+                </h5>
+                <small class="text-muted">
+                    Faculty Member: <strong>{{ batch.faculty.display_name }} ({{ batch.faculty.employee_id }})</strong> &bull;
+                    Max Internal Marks: <strong>{{ batch.exam.max_internal_marks }}</strong> &bull;
+                    Submitted to HOD: <strong>{{ batch.submitted_to_hod_at|date:"M d, Y H:i"|default:batch.submitted_at|date:"M d, Y H:i" }}</strong>
+                </small>
+            </div>
+            <div>
+                {% if batch.status == 'APPROVED_BY_HOD' or batch.status == 'APPROVED_AND_PUBLISHED' %}
+                    <span class="badge bg-success-subtle text-success border border-success px-3 py-2 rounded-pill">
+                        <i class="fas fa-check-circle me-1"></i> Approved & Forwarded to Exam Branch
+                    </span>
+                {% elif batch.status == 'RETURNED_BY_HOD' %}
+                    <span class="badge bg-danger-subtle text-danger border border-danger px-3 py-2 rounded-pill">
+                        <i class="fas fa-rotate-left me-1"></i> Returned to Faculty
+                    </span>
+                {% else %}
+                    <span class="badge bg-warning-subtle text-warning border border-warning px-3 py-2 rounded-pill">
+                        <i class="fas fa-clock me-1"></i> Awaiting HOD Action
+                    </span>
+                {% endif %}
+            </div>
+        </div>
+
+        {% if batch.hod_remarks %}
+        <div class="p-3 bg-light border-top">
+            <div class="small">
+                <strong>Current HOD Remarks / Notes:</strong> <span class="text-muted">{{ batch.hod_remarks }}</span>
+            </div>
+        </div>
+        {% endif %}
+    </div>
+
+    <!-- Marks Review & Action Form -->
+    <div class="card-custom shadow-sm border-0 bg-white">
+        <div class="card-custom-header p-3 bg-light d-flex justify-content-between align-items-center">
+            <h6 class="card-custom-title mb-0 fw-bold text-dark">
+                <i class="fas fa-list-ol text-primary me-2"></i> Student Continuous Internal Evaluation Roster ({{ marks_records|length }} Students)
+            </h6>
+            <small class="text-muted">HOD can review, fine-tune marks if required, and approve to forward to Exam Branch.</small>
+        </div>
+
+        <div class="card-custom-body p-0">
+            <form method="post">
+                {% csrf_token %}
+
+                <div class="table-responsive">
+                    <table class="table table-hover align-middle mb-0">
+                        <thead class="table-light text-muted small text-uppercase">
+                            <tr>
+                                <th style="width: 50px;">#</th>
+                                <th style="width: 140px;">Roll Number</th>
+                                <th>Student Name</th>
+                                <th style="width: 220px;" class="text-center">Internal CIE Marks (Max: {{ batch.exam.max_internal_marks }})</th>
+                                <th style="width: 140px;" class="text-center">Grade</th>
+                                <th style="width: 140px;" class="text-center">Current Status</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for m in marks_records %}
+                            <tr>
+                                <td class="text-muted small">{{ forloop.counter }}</td>
+                                <td>
+                                    <span class="badge bg-primary-subtle text-primary fw-bold font-monospace px-2 py-1">
+                                        {{ m.student.roll_number }}
+                                    </span>
+                                </td>
+                                <td>
+                                    <div class="fw-bold text-dark">{{ m.student.display_name }}</div>
+                                    <small class="text-muted">Section {{ m.student.section }} &bull; Sem {{ m.student.semester }}</small>
+                                </td>
+                                <td class="text-center">
+                                    <div class="input-group input-group-sm mx-auto" style="max-width: 160px;">
+                                        <input type="number" step="0.5" min="0" max="{{ batch.exam.max_internal_marks }}" 
+                                            name="internal_{{ m.student.id }}" 
+                                            class="form-control text-center fw-bold fs-6" 
+                                            value="{{ m.internal_marks }}">
+                                        <span class="input-group-text bg-light text-muted">/ {{ batch.exam.max_internal_marks }}</span>
+                                    </div>
+                                </td>
+                                <td class="text-center">
+                                    <span class="badge {% if m.grade in 'O,A+,A' %}bg-success{% elif m.grade in 'B+,B' %}bg-primary{% elif m.grade == 'C' %}bg-warning text-dark{% else %}bg-danger{% endif %} px-2 py-1">
+                                        {{ m.grade }}
+                                    </span>
+                                </td>
+                                <td class="text-center">
+                                    {% if m.verification_status == 'APPROVED_BY_HOD' %}
+                                        <span class="badge bg-success-subtle text-success px-3 py-1 rounded-pill"><i class="fas fa-check-circle me-1"></i> Approved</span>
+                                    {% elif m.verification_status == 'RETURNED_BY_HOD' %}
+                                        <span class="badge bg-danger-subtle text-danger px-3 py-1 rounded-pill"><i class="fas fa-rotate-left me-1"></i> Returned</span>
+                                    {% else %}
+                                        <span class="badge bg-warning-subtle text-warning px-3 py-1 rounded-pill"><i class="fas fa-clock me-1"></i> Under Review</span>
+                                    {% endif %}
+                                </td>
+                            </tr>
+                            {% empty %}
+                            <tr>
+                                <td colspan="6" class="text-center py-5 text-muted">No student marks records found in this batch.</td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+
+                <!-- HOD Action Controls -->
+                <div class="p-4 bg-light border-top">
+                    <div class="row g-3 align-items-end">
+                        <div class="col-md-7">
+                            <label class="form-label small fw-bold text-dark">HOD Comments / Verification Notes (Required if returning to faculty):</label>
+                            <input type="text" name="hod_remarks" class="form-control" placeholder="e.g. Verified internal assessment records and confirmed laboratory practical scores." value="{{ batch.hod_remarks|default:'' }}">
+                        </div>
+                        <div class="col-md-5 text-md-end d-flex gap-2 justify-content-md-end">
+                            <button type="submit" name="action" value="return_to_faculty" class="btn btn-outline-danger rounded-pill px-3 fw-bold" onclick="return confirm('Return this marks batch to faculty for correction?');">
+                                <i class="fas fa-rotate-left me-1"></i> Return to Faculty
+                            </button>
+                            <button type="submit" name="action" value="approve_and_forward" class="btn btn-success rounded-pill px-4 fw-bold shadow-sm" onclick="return confirm('Approve internal marks and forward directly to the Examination Branch?');">
+                                <i class="fas fa-paper-plane me-1"></i> Approve & Forward to Exam Branch
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+{% endblock %}

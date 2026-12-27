@@ -1,0 +1,122 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}Knowledge Base & Documents | College Admin{% endblock %}
+{% block page_heading %}College Documents & RAG Knowledge Base{% endblock %}
+
+{% block content %}
+<div class="container-fluid">
+    <div class="row g-4">
+        <!-- Document Upload Card -->
+        <div class="col-lg-4">
+            <div class="card-custom">
+                <div class="card-custom-header">
+                    <h6 class="card-custom-title"><i class="fas fa-file-arrow-up text-primary"></i> Upload New Document</h6>
+                </div>
+                <div class="card-custom-body">
+                    <form method="post" enctype="multipart/form-data">
+                        {% csrf_token %}
+                        <div class="mb-3">
+                            <label class="form-label small fw-bold">Document Title</label>
+                            {{ form.title }}
+                        </div>
+                        <div class="mb-3">
+                            <label class="form-label small fw-bold">Document Category / Type</label>
+                            {{ form.document_type }}
+                        </div>
+                        <div class="mb-3">
+                            <label class="form-label small fw-bold">Department</label>
+                            {{ form.department }}
+                        </div>
+                        <div class="mb-3">
+                            <label class="form-label small fw-bold">Subject (Optional)</label>
+                            {{ form.subject }}
+                        </div>
+                        <div class="mb-3">
+                            <label class="form-label small fw-bold">Select File (PDF, TXT, DOCX)</label>
+                            {{ form.file }}
+                        </div>
+                        <div class="mb-4">
+                            <label class="form-label small fw-bold">Description / Summary</label>
+                            {{ form.description }}
+                        </div>
+                        <button type="submit" class="btn btn-primary w-100 rounded-pill fw-bold">
+                            <i class="fas fa-cloud-arrow-up me-1"></i> Upload & Auto-Index into RAG
+                        </button>
+                    </form>
+                </div>
+            </div>
+        </div>
+
+        <!-- Document Repository Table -->
+        <div class="col-lg-8">
+            <div class="card-custom">
+                <div class="card-custom-header">
+                    <h6 class="card-custom-title"><i class="fas fa-folder-open text-primary"></i> Campus Knowledge Documents ({{ documents.count }})</h6>
+                    <a href="{% url 'administration:reindex_all' %}" class="btn btn-sm btn-outline-info rounded-pill">
+                        <i class="fas fa-rotate me-1"></i> Re-index All
+                    </a>
+                </div>
+                <div class="card-custom-body p-0">
+                    <div class="table-responsive">
+                        <table class="table-custom">
+                            <thead>
+                                <tr>
+                                    <th>Document Title</th>
+                                    <th>Type</th>
+                                    <th>Dept</th>
+                                    <th>RAG Status</th>
+                                    <th>Actions</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {% for doc in documents %}
+                                <tr>
+                                    <td>
+                                        <div class="fw-bold text-dark">{{ doc.title }}</div>
+                                        <small class="text-muted">Uploaded {{ doc.uploaded_at|date:"M d, Y" }}</small>
+                                    </td>
+                                    <td><span class="badge bg-light text-dark border">{{ doc.get_document_type_display }}</span></td>
+                                    <td>
+                                        {% if doc.department %}
+                                            <span class="badge bg-primary-subtle text-primary">{{ doc.department.code }}</span>
+                                        {% else %}
+                                            <span class="badge bg-secondary text-white">All</span>
+                                        {% endif %}
+                                    </td>
+                                    <td>
+                                        {% if doc.is_indexed_in_rag %}
+                                            <span class="badge bg-success-subtle text-success border border-success-subtle">
+                                                <i class="fas fa-check-circle me-1"></i> {{ doc.chunk_count }} Chunks
+                                            </span>
+                                        {% else %}
+                                            <span class="badge bg-warning-subtle text-warning border border-warning-subtle">Not Indexed</span>
+                                        {% endif %}
+                                    </td>
+                                    <td>
+                                        <div class="d-flex gap-2">
+                                            {% if doc.file %}
+                                                <a href="{{ doc.file.url }}" target="_blank" class="btn btn-sm btn-outline-secondary" title="View Document">
+                                                    <i class="fas fa-eye"></i>
+                                                </a>
+                                            {% endif %}
+                                            <a href="{% url 'documents:reindex' doc.id %}" class="btn btn-sm btn-outline-primary" title="Re-index into Vector Store">
+                                                <i class="fas fa-rotate"></i>
+                                            </a>
+                                        </div>
+                                    </td>
+                                </tr>
+                                {% empty %}
+                                <tr>
+                                    <td colspan="5" class="text-center py-4 text-muted">No documents uploaded yet.</td>
+                                </tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

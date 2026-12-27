@@ -1,0 +1,150 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}{{ exam.name }} | Enter & Manage Marks Roster{% endblock %}
+{% block page_heading %}Examination Marks Management & Declaration{% endblock %}
+
+{% block content %}
+<div class="container-fluid">
+    <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-4">
+        <div>
+            <a href="{% url 'administration:results_management' %}" class="btn btn-outline-secondary btn-sm rounded-pill px-3 shadow-sm mb-2">
+                <i class="fas fa-arrow-left me-1"></i> Back to Results Hub
+            </a>
+            <h5 class="fw-bold text-dark mb-0 d-flex align-items-center gap-2">
+                <span>{{ exam.name }}</span>
+                <span class="badge bg-secondary-subtle text-secondary small">Sem {{ exam.semester }} &bull; {{ exam.academic_year }}</span>
+                {% if exam.is_published %}
+                    <span class="badge bg-success rounded-pill small"><i class="fas fa-check-circle me-1"></i> Declared / Published</span>
+                {% else %}
+                    <span class="badge bg-secondary rounded-pill small"><i class="fas fa-eye-slash me-1"></i> Draft</span>
+                {% endif %}
+            </h5>
+        </div>
+        <div class="d-flex gap-2">
+            <a href="{% url 'administration:exam_branch_entry' %}?exam={{ exam.id }}" class="btn btn-outline-primary rounded-pill btn-sm px-3 shadow-sm">
+                <i class="fas fa-plus-circle me-1"></i> Enter Marks via Exam Branch Portal
+            </a>
+        </div>
+    </div>
+
+    <!-- Marks Roster Card -->
+    <div class="card-custom shadow-sm border-0 mb-4 bg-white">
+        <div class="card-custom-header p-3 bg-light d-flex flex-wrap justify-content-between align-items-center gap-2">
+            <div class="d-flex align-items-center gap-2">
+                <h6 class="card-custom-title mb-0 fw-bold">
+                    <i class="fas fa-list-ol text-primary me-2"></i> Student Marks Roster & Direct Marks Entry
+                </h6>
+                <span class="badge bg-primary-subtle text-primary rounded-pill">{{ marks_list.count }} student mark records</span>
+            </div>
+
+            <!-- Department Filter -->
+            <div class="d-flex gap-2">
+                <a href="{% url 'administration:admin_exam_marks' exam.id %}" class="btn btn-sm rounded-pill px-3 {% if not selected_dept %}btn-primary fw-bold{% else %}btn-light text-muted border{% endif %}">
+                    All Depts
+                </a>
+                {% for d in departments %}
+                <a href="?dept={{ d.id }}" class="btn btn-sm rounded-pill px-3 {% if selected_dept == d.id|stringformat:'s' %}btn-primary fw-bold{% else %}btn-light text-muted border{% endif %}">
+                    {{ d.code }}
+                </a>
+                {% endfor %}
+            </div>
+        </div>
+
+        <div class="card-custom-body p-0">
+            <form method="post">
+                {% csrf_token %}
+                <div class="table-responsive">
+                    <table class="table table-hover align-middle mb-0 text-center">
+                        <thead class="table-light text-muted small text-uppercase">
+                            <tr>
+                                <th style="width: 50px;">#</th>
+                                <th class="text-start" style="min-width: 170px;">Student Details</th>
+                                <th class="text-start" style="min-width: 170px;">Course / Subject</th>
+                                <th style="width: 140px;">Internal ({{ exam.max_internal_marks }})</th>
+                                <th style="width: 140px;">External ({{ exam.max_external_marks }})</th>
+                                <th style="width: 100px;">Total (100)</th>
+                                <th style="width: 80px;">Grade</th>
+                                <th style="width: 80px;">GP</th>
+                                <th style="width: 110px;">Status</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for m in marks_list %}
+                            <tr>
+                                <td class="text-muted small">{{ forloop.counter }}</td>
+                                <td class="text-start">
+                                    <div class="fw-bold text-dark">{{ m.student.display_name }}</div>
+                                    <div class="small text-primary font-monospace">{{ m.student.roll_number }} ({{ m.student.department.code }})</div>
+                                </td>
+                                <td class="text-start">
+                                    <div class="fw-bold text-dark">{{ m.subject.name }}</div>
+                                    <div class="small text-muted font-monospace">{{ m.subject.code }} &bull; {{ m.subject.credits }} Credits</div>
+                                </td>
+                                <td>
+                                    <input type="number" step="0.5" min="0" max="{{ exam.max_internal_marks }}" 
+                                        name="internal_{{ m.id }}" 
+                                        class="form-control form-control-sm text-center fw-bold" 
+                                        value="{{ m.internal_marks|floatformat:1 }}">
+                                </td>
+                                <td>
+                                    <input type="number" step="0.5" min="0" max="{{ exam.max_external_marks }}" 
+                                        name="external_{{ m.id }}" 
+                                        class="form-control form-control-sm text-center fw-bold" 
+                                        value="{{ m.external_marks|floatformat:1 }}">
+                                </td>
+                                <td>
+                                    <strong class="text-dark fs-6">{{ m.total_marks|floatformat:1 }}</strong>
+                                </td>
+                                <td>
+                                    <span class="badge {% if m.grade in 'O,A+,A' %}bg-success{% elif m.grade in 'B+,B' %}bg-primary{% elif m.grade == 'C' %}bg-warning text-dark{% else %}bg-danger{% endif %} px-2 py-1">
+                                        {{ m.grade }}
+                                    </span>
+                                </td>
+                                <td class="fw-bold">{{ m.grade_point|floatformat:1 }}</td>
+                                <td>
+                                    {% if m.is_posted and m.verification_status == 'VERIFIED_AND_POSTED' %}
+                                        <span class="badge bg-success-subtle text-success small"><i class="fas fa-check-circle me-1"></i> Posted</span>
+                                    {% elif m.verification_status == 'SUBMITTED' %}
+                                        <span class="badge bg-warning-subtle text-warning small"><i class="fas fa-clock me-1"></i> In Review</span>
+                                    {% else %}
+                                        <span class="badge bg-secondary-subtle text-secondary small">Draft</span>
+                                    {% endif %}
+                                </td>
+                            </tr>
+                            {% empty %}
+                            <tr>
+                                <td colspan="9" class="text-center py-5 text-muted">
+                                    <i class="fas fa-file-excel fa-3x mb-3 text-secondary d-block"></i>
+                                    <h6>No student marks recorded for this examination session yet.</h6>
+                                    <a href="{% url 'administration:exam_branch_entry' %}?exam={{ exam.id }}" class="btn btn-sm btn-primary rounded-pill px-3 mt-2">
+                                        <i class="fas fa-plus me-1"></i> Enter Marks via Exam Branch Portal
+                                    </a>
+                                </td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+
+                {% if marks_list %}
+                <div class="p-3 bg-light border-top d-flex flex-wrap justify-content-between align-items-center gap-3">
+                    <div class="small text-muted">
+                        <i class="fas fa-shield-alt text-primary me-1"></i>
+                        Editing marks above and clicking <strong>"Save & Post to Students"</strong> updates official student grade reports immediately.
+                    </div>
+                    <div class="d-flex gap-2">
+                        <button type="submit" name="action" value="save_draft" class="btn btn-outline-secondary rounded-pill px-4 fw-bold">
+                            <i class="fas fa-floppy-disk me-1"></i> Save Draft
+                        </button>
+                        <button type="submit" name="action" value="save_and_post" class="btn btn-success rounded-pill px-4 fw-bold shadow-sm" onclick="return confirm('Officially save and post these marks to students?');">
+                            <i class="fas fa-check-circle me-1"></i> Save & Post to Students
+                        </button>
+                    </div>
+                </div>
+                {% endif %}
+            </form>
+        </div>
+    </div>
+</div>
+{% endblock %}

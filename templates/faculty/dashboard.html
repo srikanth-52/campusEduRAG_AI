@@ -1,0 +1,156 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}Faculty Dashboard | CampusEdu{% endblock %}
+{% block page_heading %}Welcome, {{ faculty.display_name }}{% endblock %}
+
+{% block content %}
+<div class="container-fluid">
+    <!-- Faculty Header Card -->
+    <div class="card text-white rounded-4 border-0 p-4 mb-4 shadow" style="background: linear-gradient(135deg, #0f766e 0%, #065f46 100%);">
+        <div class="row align-items-center g-3">
+            <div class="col-lg-7">
+                <div class="d-flex align-items-center gap-3">
+                    <div class="rounded-circle bg-white text-dark d-flex align-items-center justify-content-center fw-bold fs-4 flex-shrink-0" style="width: 54px; height: 54px;">
+                        {{ faculty.user.first_name|default:faculty.user.username|make_list|first|upper }}
+                    </div>
+                    <div>
+                        <h4 class="fw-bold mb-0 text-white">{{ faculty.display_name }}</h4>
+                        <div class="text-light small">
+                            {{ faculty.get_designation_display }} &bull; Department of {{ faculty.department.name }}
+                        </div>
+                    </div>
+                </div>
+            </div>
+            <div class="col-lg-5">
+                <div class="d-flex flex-wrap gap-2 justify-content-lg-end">
+                    <a href="{% url 'faculty:attendance' %}" class="btn btn-light rounded-pill px-3 fw-bold text-nowrap">
+                        <i class="fas fa-calendar-check me-1"></i> Mark Attendance
+                    </a>
+                    <a href="{% url 'faculty:materials' %}" class="btn btn-outline-light rounded-pill px-3 fw-bold text-nowrap">
+                        <i class="fas fa-upload me-1"></i> Upload Notes
+                    </a>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Quick Stats Grid -->
+    <div class="row g-3 mb-4">
+        <div class="col-sm-6 col-xl-3">
+            <div class="stat-card h-100">
+                <div class="stat-icon-wrapper stat-icon-blue">
+                    <i class="fas fa-book-open"></i>
+                </div>
+                <div class="stat-value">{{ total_subjects }}</div>
+                <div class="stat-label">Assigned Subjects</div>
+            </div>
+        </div>
+
+        <div class="col-sm-6 col-xl-3">
+            <div class="stat-card h-100">
+                <div class="stat-icon-wrapper stat-icon-teal">
+                    <i class="fas fa-users"></i>
+                </div>
+                <div class="stat-value">{{ total_students }}</div>
+                <div class="stat-label">Department Students</div>
+            </div>
+        </div>
+
+        <div class="col-sm-6 col-xl-3">
+            <div class="stat-card h-100">
+                <div class="stat-icon-wrapper stat-icon-purple">
+                    <i class="fas fa-file-arrow-up"></i>
+                </div>
+                <div class="stat-value">{{ materials_count }}</div>
+                <div class="stat-label">Uploaded Materials</div>
+            </div>
+        </div>
+
+        <div class="col-sm-6 col-xl-3">
+            <div class="stat-card h-100">
+                <div class="stat-icon-wrapper stat-icon-amber">
+                    <i class="fas fa-chalkboard"></i>
+                </div>
+                <div class="stat-value">{{ today_classes.count }}</div>
+                <div class="stat-label">Classes Scheduled Today</div>
+            </div>
+        </div>
+    </div>
+
+    <div class="row g-4">
+        <!-- Today's Schedule -->
+        <div class="col-lg-7">
+            <div class="card-custom h-100">
+                <div class="card-custom-header">
+                    <h6 class="card-custom-title"><i class="fas fa-clock text-primary"></i> Today's Lecture Schedule</h6>
+                </div>
+                <div class="card-custom-body p-0">
+                    <div class="table-responsive">
+                        <table class="table-custom">
+                            <thead>
+                                <tr>
+                                    <th>Timing</th>
+                                    <th>Subject</th>
+                                    <th>Section</th>
+                                    <th>Room</th>
+                                    <th>Action</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {% for item in today_classes %}
+                                <tr>
+                                    <td><strong>{{ item.start_time|time:"H:i" }} - {{ item.end_time|time:"H:i" }}</strong></td>
+                                    <td>
+                                        <div class="fw-bold text-dark">{{ item.subject.name }}</div>
+                                        <small class="text-muted">{{ item.subject.code }}</small>
+                                    </td>
+                                    <td><span class="badge bg-light text-dark border">Sem {{ item.semester }}-{{ item.section }}</span></td>
+                                    <td><span class="badge bg-primary-subtle text-primary">{{ item.room_number }}</span></td>
+                                    <td>
+                                        <a href="{% url 'faculty:attendance' %}?subject={{ item.subject.id }}" class="btn btn-sm btn-outline-success rounded-pill text-nowrap">
+                                            Mark Attendance
+                                        </a>
+                                    </td>
+                                </tr>
+                                {% empty %}
+                                <tr>
+                                    <td colspan="5" class="text-center py-4 text-muted">No lectures scheduled for today.</td>
+                                </tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Assigned Subjects & Materials -->
+        <div class="col-lg-5">
+            <div class="card-custom h-100">
+                <div class="card-custom-header">
+                    <h6 class="card-custom-title"><i class="fas fa-book-bookmark" style="color: #0f766e;"></i> My Assigned Courses</h6>
+                </div>
+                <div class="card-custom-body p-3">
+                    {% for subj in assigned_subjects %}
+                    <div class="p-3 mb-3 rounded-3 bg-light border">
+                        <div class="d-flex justify-content-between align-items-center mb-1">
+                            <span class="badge bg-primary text-white fw-bold">{{ subj.code }}</span>
+                            <span class="badge bg-light text-dark border">Semester {{ subj.semester }}</span>
+                        </div>
+                        <h6 class="fw-bold text-dark mb-1">{{ subj.name }}</h6>
+                        <small class="text-muted d-block mb-2">{{ subj.credits }} Credits &bull; Department of {{ subj.department.code }}</small>
+                        <div class="d-flex flex-wrap gap-2">
+                            <a href="{% url 'faculty:attendance' %}?subject={{ subj.id }}" class="btn btn-sm btn-outline-primary rounded-pill px-3" style="font-size: 0.78rem;">Attendance</a>
+                            <a href="{% url 'faculty:marks' %}?subject={{ subj.id }}" class="btn btn-sm btn-outline-success rounded-pill px-3" style="font-size: 0.78rem;">Marks Entry</a>
+                        </div>
+                    </div>
+                    {% empty %}
+                    <p class="text-muted text-center py-4">No subjects assigned yet.</p>
+                    {% endfor %}
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

@@ -1,0 +1,358 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}Internal Marks Entry | Faculty Portal{% endblock %}
+{% block page_heading %}Continuous Internal Assessment (CIE) & Mid-Term Evaluation{% endblock %}
+
+{% block content %}
+<div class="container-fluid">
+    <!-- Notice Banner for Examination Centre Role Separation -->
+    <div class="alert alert-primary d-flex align-items-center justify-content-between p-3 rounded-4 shadow-sm border-0 mb-4 bg-primary text-white">
+        <div class="d-flex align-items-center gap-3">
+            <div class="rounded-circle bg-white text-primary d-flex align-items-center justify-content-center" style="width: 44px; height: 44px; font-size: 1.25rem;">
+                <i class="fas fa-chalkboard-teacher"></i>
+            </div>
+            <div>
+                <div class="fw-bold fs-6">Faculty Internal Assessment Portal</div>
+                <div class="small text-white-50">
+                    Faculty enters Continuous Internal Evaluation (CIE), Mid-Terms, and Lab Practical marks here. 
+                    <strong>End-Semester External Regular (SEE) exam marks</strong> are managed and officially declared exclusively by the <strong>Examination Branch Centre</strong>.
+                </div>
+            </div>
+        </div>
+        <span class="badge bg-white text-primary rounded-pill px-3 py-2 fw-bold d-none d-md-inline-block">CIE / MID ONLY</span>
+    </div>
+
+    <!-- Filter Card -->
+    <div class="card-custom mb-4 bg-white shadow-sm border-0">
+        <div class="card-custom-body p-3">
+            <form method="get" class="row g-3 align-items-end">
+                <div class="col-md-5">
+                    <label class="form-label small fw-bold text-dark">Select Assigned Course / Subject</label>
+                    <select name="subject" class="form-select" onchange="this.form.submit()">
+                        {% for subj in assigned_subjects %}
+                            <option value="{{ subj.id }}" {% if selected_subject and selected_subject.id == subj.id %}selected{% endif %}>
+                                {{ subj.code }} - {{ subj.name }} (Sem {{ subj.semester }})
+                            </option>
+                        {% endfor %}
+                    </select>
+                </div>
+                <div class="col-md-4">
+                    <label class="form-label small fw-bold text-dark">Select Internal / Mid Examination</label>
+                    <select name="exam" class="form-select" onchange="this.form.submit()">
+                        {% for ex in exams %}
+                            <option value="{{ ex.id }}" {% if selected_exam and selected_exam.id == ex.id %}selected{% endif %}>
+                                {{ ex.name }} ({{ ex.get_exam_type_display }}) - Sem {{ ex.semester }}
+                            </option>
+                        {% empty %}
+                            <option value="">No active Mid / Lab examinations found</option>
+                        {% endfor %}
+                    </select>
+                </div>
+                <div class="col-md-3">
+                    <button type="submit" class="btn btn-primary w-100 rounded-pill shadow-sm">
+                        <i class="fas fa-filter me-1"></i> Load Marks Sheet
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    {% if selected_subject and selected_exam %}
+    <!-- Verification Status Banner -->
+    <div class="mb-4">
+        {% if batch %}
+            {% if batch.status == 'APPROVED_AND_PUBLISHED' or batch.status == 'VERIFIED_AND_POSTED' %}
+                <div class="alert alert-success d-flex align-items-center justify-content-between p-3 rounded-4 shadow-sm border-0 mb-0">
+                    <div class="d-flex align-items-center gap-3">
+                        <div class="rounded-circle bg-success text-white d-flex align-items-center justify-content-center" style="width: 44px; height: 44px; font-size: 1.2rem;">
+                            <i class="fas fa-check-double"></i>
+                        </div>
+                        <div>
+                            <div class="fw-bold text-success">Verified & Officially Published by Administration</div>
+                            <div class="small text-muted">
+                                Internal marks for <strong>{{ selected_subject.code }}</strong> in <strong>{{ selected_exam.name }}</strong> were verified, approved, and officially published on {{ batch.admin_approved_at|date:"M d, Y H:i"|default:batch.verified_at|date:"M d, Y H:i"|default:"Recently" }}.
+                            </div>
+                        </div>
+                    </div>
+                    <span class="badge bg-success rounded-pill px-3 py-2">LIVE TO STUDENTS (LOCKED)</span>
+                </div>
+            {% elif batch.status == 'SUBMITTED_TO_ADMIN' %}
+                <div class="alert alert-info d-flex align-items-center justify-content-between p-3 rounded-4 shadow-sm border-0 mb-0">
+                    <div class="d-flex align-items-center gap-3">
+                        <div class="rounded-circle bg-info text-white d-flex align-items-center justify-content-center" style="width: 44px; height: 44px; font-size: 1.2rem;">
+                            <i class="fas fa-building-columns"></i>
+                        </div>
+                        <div>
+                            <div class="fw-bold text-dark">Compiled by Exam Branch - Awaiting Admin Final Approval</div>
+                            <div class="small text-muted">
+                                Exam Branch has received HOD verification and compiled final results for Admin approval.
+                            </div>
+                        </div>
+                    </div>
+                    <span class="badge bg-info rounded-pill px-3 py-2">EXAM BRANCH COMPILED</span>
+                </div>
+            {% elif batch.status == 'APPROVED_BY_HOD' %}
+                <div class="alert alert-primary d-flex align-items-center justify-content-between p-3 rounded-4 shadow-sm border-0 mb-0">
+                    <div class="d-flex align-items-center gap-3">
+                        <div class="rounded-circle bg-primary text-white d-flex align-items-center justify-content-center" style="width: 44px; height: 44px; font-size: 1.2rem;">
+                            <i class="fas fa-user-check"></i>
+                        </div>
+                        <div>
+                            <div class="fw-bold text-primary">Approved by HOD & Forwarded to Examination Branch</div>
+                            <div class="small text-muted">
+                                Approved on {{ batch.hod_reviewed_at|date:"M d, Y H:i" }}. The Examination Branch is now processing these internal marks for external exam compilation.
+                            </div>
+                        </div>
+                    </div>
+                    <span class="badge bg-primary rounded-pill px-3 py-2">HOD APPROVED (LOCKED)</span>
+                </div>
+            {% elif batch.status == 'SUBMITTED_TO_HOD' or batch.status == 'SUBMITTED' %}
+                <div class="alert alert-warning d-flex align-items-center justify-content-between p-3 rounded-4 shadow-sm border-0 mb-0">
+                    <div class="d-flex align-items-center gap-3">
+                        <div class="rounded-circle bg-warning text-dark d-flex align-items-center justify-content-center" style="width: 44px; height: 44px; font-size: 1.2rem;">
+                            <i class="fas fa-hourglass-half"></i>
+                        </div>
+                        <div>
+                            <div class="fw-bold text-dark">Submitted to HOD - Awaiting Department Verification</div>
+                            <div class="small text-muted">
+                                Submitted on {{ batch.submitted_to_hod_at|date:"M d, Y H:i"|default:batch.submitted_at|date:"M d, Y H:i" }}. Marks are locked for editing until reviewed by Head of Department (HOD).
+                            </div>
+                        </div>
+                    </div>
+                    <span class="badge bg-warning text-dark rounded-pill px-3 py-2">PENDING HOD APPROVAL</span>
+                </div>
+            {% elif batch.status == 'RETURNED_BY_HOD' or batch.status == 'RETURNED' %}
+                <div class="alert alert-danger d-flex align-items-start justify-content-between p-3 rounded-4 shadow-sm border-0 mb-0">
+                    <div class="d-flex align-items-start gap-3">
+                        <div class="rounded-circle bg-danger text-white d-flex align-items-center justify-content-center mt-1" style="width: 44px; height: 44px; font-size: 1.2rem;">
+                            <i class="fas fa-rotate-left"></i>
+                        </div>
+                        <div>
+                            <div class="fw-bold text-danger">Returned by HOD for Correction</div>
+                            <div class="small text-dark mt-1">
+                                <strong>HOD Remarks:</strong> {{ batch.hod_remarks|default:batch.admin_remarks|default:"Please review student internal marks and re-submit." }}
+                            </div>
+                            <div class="small text-muted mt-1">Marks inputs are now unlocked. Please make the required corrections below and click <strong>"Submit to HOD for Verification"</strong>.</div>
+                        </div>
+                    </div>
+                    <span class="badge bg-danger rounded-pill px-3 py-2">ACTION REQUIRED</span>
+                </div>
+            {% else %}
+                <div class="alert alert-secondary d-flex align-items-center justify-content-between p-3 rounded-4 shadow-sm border-0 mb-0">
+                    <div class="d-flex align-items-center gap-3">
+                        <div class="rounded-circle bg-secondary text-white d-flex align-items-center justify-content-center" style="width: 44px; height: 44px; font-size: 1.2rem;">
+                            <i class="fas fa-pencil"></i>
+                        </div>
+                        <div>
+                            <div class="fw-bold text-dark">Internal Draft in Progress</div>
+                            <div class="small text-muted">Marks are saved as private draft. When finished, click <strong>"Submit to HOD for Verification"</strong>.</div>
+                        </div>
+                    </div>
+                    <span class="badge bg-secondary rounded-pill px-3 py-2">DRAFT - NOT SUBMITTED</span>
+                </div>
+            {% endif %}
+        {% else %}
+            <div class="alert alert-secondary d-flex align-items-center gap-3 p-3 rounded-4 shadow-sm border-0 mb-0">
+                <i class="fas fa-info-circle fs-4 text-primary"></i>
+                <div>
+                    <div class="fw-bold text-dark">Internal Marks Entry Mode</div>
+                    <div class="small text-muted">Enter internal continuous assessment (Mid / Lab) marks for enrolled students. You can save as draft anytime or submit directly to HOD for departmental verification.</div>
+                </div>
+            </div>
+        {% endif %}
+    </div>
+
+    <!-- Marks Entry Table -->
+    <div class="card-custom shadow-sm border-0 bg-white">
+        <div class="card-custom-header p-3 bg-light d-flex flex-wrap justify-content-between align-items-center gap-2">
+            <div>
+                <h6 class="card-custom-title mb-0 fw-bold text-dark">
+                    <i class="fas fa-award text-success me-2"></i> 
+                    {{ selected_subject.code }}: {{ selected_subject.name }} &bull; {{ selected_exam.name }}
+                </h6>
+                <small class="text-muted">
+                    Max Continuous Internal Assessment Marks: <strong>{{ selected_exam.max_internal_marks }}</strong> &bull; 
+                    Total Students: <strong>{{ students_data|length }}</strong>
+                </small>
+            </div>
+            <div class="d-flex flex-wrap align-items-center gap-2">
+                <a href="{% url 'faculty:download_marks_template' selected_subject.id selected_exam.id %}" class="btn btn-sm btn-outline-success rounded-pill px-3 shadow-sm" title="Download Excel/CSV roster with student roll numbers">
+                    <i class="fas fa-file-csv me-1"></i> Download CSV Template
+                </a>
+                {% if is_editable %}
+                <button type="button" class="btn btn-sm btn-outline-primary rounded-pill px-3 shadow-sm" data-bs-toggle="modal" data-bs-target="#uploadMarksCsvModal" title="Upload marks from CSV spreadsheet">
+                    <i class="fas fa-file-arrow-up me-1"></i> Bulk Upload CSV
+                </button>
+                {% endif %}
+                {% if not is_editable %}
+                    <span class="badge bg-secondary text-white px-3 py-2 rounded-pill">
+                        <i class="fas fa-lock me-1"></i> Form Locked
+                    </span>
+                {% else %}
+                    <span class="badge bg-success-subtle text-success border border-success px-3 py-2 rounded-pill">
+                        <i class="fas fa-pen me-1"></i> Edit Mode Active
+                    </span>
+                {% endif %}
+            </div>
+        </div>
+
+        <div class="card-custom-body p-0">
+            <form method="post">
+                {% csrf_token %}
+                <input type="hidden" name="subject_id" value="{{ selected_subject.id }}">
+                <input type="hidden" name="exam_id" value="{{ selected_exam.id }}">
+
+                <div class="table-responsive">
+                    <table class="table table-hover align-middle mb-0">
+                        <thead class="table-light text-muted small text-uppercase">
+                            <tr>
+                                <th style="width: 60px;">#</th>
+                                <th style="width: 150px;">Roll Number</th>
+                                <th>Student Name</th>
+                                <th style="width: 240px;" class="text-center">Internal / Mid Marks (Max: {{ selected_exam.max_internal_marks }})</th>
+                                <th style="width: 180px;" class="text-center">Lifecycle Status</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for item in students_data %}
+                            <tr>
+                                <td class="text-muted small">{{ forloop.counter }}</td>
+                                <td>
+                                    <span class="badge bg-primary-subtle text-primary fw-bold font-monospace px-2 py-1">
+                                        {{ item.student.roll_number }}
+                                    </span>
+                                </td>
+                                <td>
+                                    <div class="fw-bold text-dark">{{ item.student.display_name }}</div>
+                                    <small class="text-muted">{{ item.student.department.code }} &bull; Sec {{ item.student.section }}</small>
+                                </td>
+                                <td class="text-center">
+                                    <div class="input-group input-group-sm mx-auto" style="max-width: 180px;">
+                                        <input type="number" step="0.5" min="0" max="{{ selected_exam.max_internal_marks }}" 
+                                            name="internal_{{ item.student.id }}" 
+                                            class="form-control text-center fw-bold fs-6" 
+                                            placeholder="0.0"
+                                            value="{{ item.marks.internal_marks|default_if_none:'' }}"
+                                            {% if not is_editable %}readonly disabled{% endif %}>
+                                        <span class="input-group-text bg-light text-muted">/ {{ selected_exam.max_internal_marks }}</span>
+                                    </div>
+                                </td>
+                                <td class="text-center">
+                                    {% if item.marks %}
+                                        {% if item.marks.verification_status == 'APPROVED_AND_PUBLISHED' or item.marks.verification_status == 'VERIFIED_AND_POSTED' %}
+                                            <span class="badge bg-success-subtle text-success px-3 py-2 rounded-pill"><i class="fas fa-check-circle me-1"></i> Published</span>
+                                        {% elif item.marks.verification_status == 'APPROVED_BY_HOD' %}
+                                            <span class="badge bg-primary-subtle text-primary px-3 py-2 rounded-pill"><i class="fas fa-forward me-1"></i> In Exam Branch</span>
+                                        {% elif item.marks.verification_status == 'SUBMITTED_TO_HOD' or item.marks.verification_status == 'SUBMITTED' %}
+                                            <span class="badge bg-warning-subtle text-warning px-3 py-2 rounded-pill"><i class="fas fa-clock me-1"></i> In HOD Review</span>
+                                        {% elif item.marks.verification_status == 'RETURNED_BY_HOD' or item.marks.verification_status == 'RETURNED' %}
+                                            <span class="badge bg-danger-subtle text-danger px-3 py-2 rounded-pill"><i class="fas fa-rotate-left me-1"></i> Returned</span>
+                                        {% else %}
+                                            <span class="badge bg-secondary-subtle text-secondary px-3 py-2 rounded-pill">Draft</span>
+                                        {% endif %}
+                                    {% else %}
+                                        <span class="text-muted small">Not Entered</span>
+                                    {% endif %}
+                                </td>
+                            </tr>
+                            {% empty %}
+                            <tr>
+                                <td colspan="5" class="text-center py-5 text-muted">
+                                    <i class="fas fa-users-slash fa-2x mb-2 d-block"></i>
+                                    No students enrolled in Semester {{ selected_subject.semester }} for this department.
+                                </td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+
+                <!-- Action Footer -->
+                <div class="p-3 bg-light border-top d-flex flex-wrap justify-content-between align-items-center gap-3">
+                    <div class="small text-muted">
+                        <i class="fas fa-shield-alt text-primary me-1"></i>
+                        Flow: <strong>Faculty &rarr; HOD &rarr; Exam Branch &rarr; Admin &rarr; Student</strong>.
+                    </div>
+                    <div class="d-flex gap-2">
+                        {% if is_editable %}
+                            <button type="submit" name="action" value="save_draft" class="btn btn-outline-secondary rounded-pill px-4 fw-bold">
+                                <i class="fas fa-floppy-disk me-1"></i> Save Internal Draft
+                            </button>
+                            <button type="submit" name="action" value="submit_hod" class="btn btn-primary rounded-pill px-4 fw-bold shadow-sm" onclick="return confirm('Submit internal marks to HOD for departmental verification? Marks will be locked for editing after submission.');">
+                                <i class="fas fa-paper-plane me-1"></i> Submit to HOD for Verification
+                            </button>
+                        {% else %}
+                            <span class="text-muted small align-self-center me-2">
+                                <i class="fas fa-lock text-secondary me-1"></i> Submitted marks are locked for faculty.
+                            </span>
+                            <button type="button" class="btn btn-secondary rounded-pill px-4" disabled>
+                                <i class="fas fa-lock me-1"></i> Locked for Editing
+                            </button>
+                        {% endif %}
+                    </div>
+                </div>
+            </form>
+        </div>
+    </div>
+    <!-- Bulk Marks CSV Upload Modal -->
+    <div class="modal fade" id="uploadMarksCsvModal" tabindex="-1" aria-labelledby="uploadMarksCsvModalLabel" aria-hidden="true">
+        <div class="modal-dialog modal-dialog-centered">
+            <div class="modal-content rounded-4 border-0 shadow">
+                <div class="modal-header bg-light border-bottom p-3">
+                    <h6 class="modal-title fw-bold text-dark" id="uploadMarksCsvModalLabel">
+                        <i class="fas fa-file-arrow-up text-primary me-2"></i> Bulk Upload Mid / Internal Marks (CSV)
+                    </h6>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                </div>
+                <form method="post" action="{% url 'faculty:upload_mid_marks_csv' %}" enctype="multipart/form-data">
+                    {% csrf_token %}
+                    <input type="hidden" name="subject_id" value="{{ selected_subject.id }}">
+                    <input type="hidden" name="exam_id" value="{{ selected_exam.id }}">
+                    
+                    <div class="modal-body p-4">
+                        <div class="alert alert-info border-0 rounded-3 p-3 mb-3 small">
+                            <div class="fw-bold mb-1"><i class="fas fa-circle-info me-1"></i> Course & Examination:</div>
+                            <div><strong>Subject:</strong> {{ selected_subject.code }} - {{ selected_subject.name }}</div>
+                            <div><strong>Exam:</strong> {{ selected_exam.name }} (Max Internal Marks: <strong>{{ selected_exam.max_internal_marks }}</strong>)</div>
+                        </div>
+
+                        <div class="mb-3">
+                            <label class="form-label small fw-bold text-dark">Step 1: Download Pre-filled Template (Optional)</label>
+                            <div>
+                                <a href="{% url 'faculty:download_marks_template' selected_subject.id selected_exam.id %}" class="btn btn-sm btn-outline-secondary rounded-pill px-3">
+                                    <i class="fas fa-download me-1"></i> Download Student Roster (.csv)
+                                </a>
+                            </div>
+                            <small class="text-muted d-block mt-1">Pre-populated with all enrolled student roll numbers and names for Semester {{ selected_subject.semester }}.</small>
+                        </div>
+
+                        <div class="mb-3">
+                            <label class="form-label small fw-bold text-dark">Step 2: Select Prepared CSV File <span class="text-danger">*</span></label>
+                            <input type="file" name="csv_file" class="form-control" accept=".csv,text/csv" required>
+                            <small class="text-muted d-block mt-1">Columns expected: <code>roll_number, student_name, internal_marks</code></small>
+                        </div>
+
+                        <div class="mb-3">
+                            <label class="form-label small fw-bold text-dark">Step 3: Choose Submission Mode</label>
+                            <select name="action" class="form-select">
+                                <option value="save_draft" selected>Save as Draft (Review & edit later before HOD submission)</option>
+                                <option value="submit_hod">Save & Submit directly to HOD (Locks marks for department verification)</option>
+                            </select>
+                        </div>
+                    </div>
+
+                    <div class="modal-footer bg-light border-top p-3">
+                        <button type="button" class="btn btn-sm btn-secondary rounded-pill px-3" data-bs-dismiss="modal">Cancel</button>
+                        <button type="submit" class="btn btn-primary rounded-pill px-4 fw-bold shadow-sm">
+                            <i class="fas fa-cloud-arrow-up me-1"></i> Import Marks CSV
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+    {% endif %}
+</div>
+{% endblock %}
+

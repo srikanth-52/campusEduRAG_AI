@@ -1,0 +1,178 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}Message Box & Support Hub | CampusEdu{% endblock %}
+{% block page_heading %}Contact & Communication Center{% endblock %}
+
+{% block content %}
+<div class="container-fluid">
+    <div class="row g-4">
+        <!-- Communication Sidebar Navigation -->
+        <div class="col-lg-3 col-md-4">
+            <div class="d-grid mb-3">
+                <a href="{% url 'communication:compose' %}" class="btn btn-primary rounded-pill py-2 fw-bold shadow-sm">
+                    <i class="fas fa-pen-to-square me-2"></i> Compose Message
+                </a>
+            </div>
+
+            <div class="card-custom p-2 mb-3 shadow-sm">
+                <div class="list-group list-group-flush border-0">
+                    <a href="{% url 'communication:inbox' %}" class="list-group-item list-group-item-action d-flex justify-content-between align-items-center rounded-3 border-0 py-2 active fw-bold">
+                        <span><i class="fas fa-inbox me-2 text-primary"></i> Inbox</span>
+                        {% if unread_count > 0 %}
+                            <span class="badge bg-danger rounded-pill">{{ unread_count }}</span>
+                        {% endif %}
+                    </a>
+                    <a href="{% url 'communication:sent' %}" class="list-group-item list-group-item-action d-flex justify-content-between align-items-center rounded-3 border-0 py-2">
+                        <span><i class="fas fa-paper-plane me-2 text-muted"></i> Sent Messages</span>
+                    </a>
+                </div>
+            </div>
+
+            <!-- Categories Filter Widget -->
+            <div class="card-custom p-3 shadow-sm">
+                <h6 class="card-custom-title mb-2 text-muted small text-uppercase fw-bold"><i class="fas fa-tags me-1"></i> Topic Categories</h6>
+                <div class="d-flex flex-column gap-1">
+                    <a href="{% url 'communication:inbox' %}" class="btn btn-sm text-start rounded-pill {% if not selected_category %}btn-light fw-bold text-primary{% else %}text-muted{% endif %}">
+                        <i class="fas fa-layer-group me-2"></i> All Messages
+                    </a>
+                    {% for cat_code, cat_name in category_choices %}
+                    <a href="?category={{ cat_code }}" class="btn btn-sm text-start rounded-pill {% if selected_category == cat_code %}btn-light fw-bold text-primary{% else %}text-muted{% endif %}">
+                        <i class="fas fa-circle me-2" style="font-size: 0.5rem;"></i> {{ cat_name }}
+                    </a>
+                    {% endfor %}
+                </div>
+            </div>
+        </div>
+
+        <!-- Main Messages Inbox Area -->
+        <div class="col-lg-9 col-md-8">
+            <div class="card-custom shadow-sm border-0">
+                <!-- Toolbar / Search / Filters -->
+                <div class="card-custom-header d-flex flex-wrap justify-content-between align-items-center gap-2 p-3 bg-light">
+                    <div class="d-flex align-items-center gap-2">
+                        <h6 class="card-custom-title mb-0">
+                            <i class="fas fa-inbox text-primary me-2"></i> Inbox
+                        </h6>
+                        <span class="badge bg-primary-subtle text-primary rounded-pill">{{ enriched_threads|length }} conversations</span>
+                        {% if unread_count > 0 %}
+                            <span class="badge bg-danger rounded-pill">{{ unread_count }} unread</span>
+                        {% endif %}
+                    </div>
+
+                    <form method="get" class="d-flex gap-2 flex-grow-1 justify-content-md-end" style="max-width: 400px;">
+                        {% if selected_category %}<input type="hidden" name="category" value="{{ selected_category }}">{% endif %}
+                        <div class="input-group input-group-sm">
+                            <input type="text" name="q" class="form-control" placeholder="Search sender, replies, topic..." value="{{ query|default:'' }}">
+                            <button class="btn btn-primary" type="submit"><i class="fas fa-search"></i></button>
+                        </div>
+                        {% if query or selected_category %}
+                            <a href="{% url 'communication:inbox' %}" class="btn btn-sm btn-outline-secondary rounded-pill" title="Clear Filters">
+                                <i class="fas fa-times"></i>
+                            </a>
+                        {% endif %}
+                    </form>
+                </div>
+
+                <!-- Messages / Threads List -->
+                <div class="card-custom-body p-0">
+                    <div class="table-responsive">
+                        <table class="table table-hover align-middle mb-0">
+                            <tbody>
+                                {% for item in enriched_threads %}
+                                {% with msg=item.thread %}
+                                <tr class="{% if item.has_unread %}table-active fw-bold{% endif %}" style="cursor: pointer;" onclick="window.location.href='{% url 'communication:detail' msg.id %}'">
+                                    <!-- Read Status Icon -->
+                                    <td class="text-center" style="width: 38px;">
+                                        {% if item.has_unread %}
+                                            <i class="fas fa-circle text-primary" style="font-size: 0.65rem;" title="New / Unread messages in thread"></i>
+                                        {% else %}
+                                            <i class="fas fa-envelope-open text-muted" style="font-size: 0.85rem;" title="Read"></i>
+                                        {% endif %}
+                                    </td>
+
+                                    <!-- Participant Avatar & Name -->
+                                    <td style="width: 220px;">
+                                        <div class="d-flex align-items-center gap-2">
+                                            <div class="rounded-circle {% if item.other_party %}bg-primary{% else %}bg-dark{% endif %} text-white d-flex align-items-center justify-content-center fw-bold shadow-sm" style="width: 34px; height: 34px; font-size: 0.8rem;">
+                                                {% if item.other_party %}
+                                                    {{ item.other_party.first_name|default:item.other_party.username|make_list|first|upper }}
+                                                {% else %}
+                                                    A
+                                                {% endif %}
+                                            </div>
+                                            <div>
+                                                <div class="text-dark">
+                                                    {% if item.other_party %}
+                                                        {{ item.other_party.display_name }}
+                                                    {% else %}
+                                                        College Administration
+                                                    {% endif %}
+                                                </div>
+                                                <small class="text-muted fw-normal" style="font-size: 0.72rem;">
+                                                    {% if item.other_party %}
+                                                        {{ item.other_party.get_role_display }}
+                                                    {% else %}
+                                                        Admin Broadcast
+                                                    {% endif %}
+                                                </small>
+                                            </div>
+                                        </div>
+                                    </td>
+
+                                    <!-- Subject & Category & Latest Reply Snippet -->
+                                    <td>
+                                        <div class="d-flex align-items-center gap-2 mb-1">
+                                            <span class="badge {{ msg.category_badge_class }} small" style="font-size: 0.7rem;">{{ msg.get_category_display }}</span>
+                                            <span class="text-dark">{{ msg.subject }}</span>
+                                            {% if msg.attachment or item.latest_msg.attachment %}
+                                                <i class="fas fa-paperclip text-muted small" title="Contains Attachment"></i>
+                                            {% endif %}
+                                            {% if item.replies_count > 0 %}
+                                                <span class="badge bg-light text-dark border small" style="font-size: 0.68rem;" title="Replies in conversation">
+                                                    <i class="fas fa-reply me-1 text-primary"></i>{{ item.replies_count }} {% if item.replies_count == 1 %}reply{% else %}replies{% endif %}
+                                                </span>
+                                            {% endif %}
+                                        </div>
+                                        <div class="text-muted text-truncate fw-normal small" style="max-width: 480px;">
+                                            {% if item.replies_count > 0 %}
+                                                <span class="fw-semibold {% if item.is_latest_from_me %}text-muted{% else %}text-primary{% endif %}">
+                                                    {% if item.is_latest_from_me %}You replied:{% else %}{{ item.latest_msg.sender.first_name|default:item.latest_msg.sender.username }} replied:{% endif %}
+                                                </span>
+                                                {{ item.latest_msg.body }}
+                                            {% else %}
+                                                {{ msg.body }}
+                                            {% endif %}
+                                        </div>
+                                    </td>
+
+                                    <!-- Date & Delete Action -->
+                                    <td class="text-end text-nowrap pe-3" style="width: 140px;">
+                                        <div class="small text-muted mb-1">{{ item.latest_msg.created_at|date:"M d, H:i" }}</div>
+                                        <a href="{% url 'communication:delete' msg.id %}" class="btn btn-sm btn-link text-danger p-0" onclick="event.stopPropagation(); return confirm('Delete this conversation thread?');" title="Delete thread">
+                                            <i class="fas fa-trash-can"></i>
+                                        </a>
+                                    </td>
+                                </tr>
+                                {% endwith %}
+                                {% empty %}
+                                <tr>
+                                    <td colspan="4" class="text-center py-5 text-muted">
+                                        <i class="fas fa-envelope-open fa-3x mb-3 text-secondary d-block"></i>
+                                        <h6>No messages in your Inbox.</h6>
+                                        <p class="small text-muted mb-3">You're all caught up! Need to ask a question, report a grievance, or send an inquiry?</p>
+                                        <a href="{% url 'communication:compose' %}" class="btn btn-sm btn-primary rounded-pill px-4">
+                                            <i class="fas fa-paper-plane me-1"></i> Send a Message
+                                        </a>
+                                    </td>
+                                </tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

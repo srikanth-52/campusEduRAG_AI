@@ -1,0 +1,131 @@
+{% extends 'base.html' %}
+{% load static %}
+{% load custom_tags %}
+
+{% block title %}Mark Attendance | Faculty Portal{% endblock %}
+{% block page_heading %}Student Attendance Entry{% endblock %}
+
+{% block content %}
+<div class="container-fluid">
+    <!-- Filter Card -->
+    <div class="card-custom mb-4">
+        <div class="card-custom-body p-3">
+            <form method="get" class="row g-3 align-items-end">
+                <div class="col-md-5">
+                    <label class="form-label small fw-bold">Select Subject</label>
+                    <select name="subject" class="form-select" onchange="this.form.submit()">
+                        {% for subj in assigned_subjects %}
+                            <option value="{{ subj.id }}" {% if selected_subject and selected_subject.id == subj.id %}selected{% endif %}>
+                                {{ subj.code }} - {{ subj.name }} (Sem {{ subj.semester }})
+                            </option>
+                        {% endfor %}
+                    </select>
+                </div>
+                <div class="col-md-4">
+                    <label class="form-label small fw-bold">Attendance Date</label>
+                    <input type="date" name="date" class="form-control" value="{{ selected_date }}" onchange="this.form.submit()">
+                </div>
+                <div class="col-md-3">
+                    <button type="submit" class="btn btn-outline-primary w-100 rounded-pill">
+                        <i class="fas fa-filter me-1"></i> Load Roster
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    {% if selected_subject %}
+    <!-- Attendance Marking Table -->
+    <div class="card-custom">
+        <div class="card-custom-header">
+            <div>
+                <h6 class="card-custom-title mb-0">
+                    <i class="fas fa-clipboard-user text-primary"></i> 
+                    {{ selected_subject.code }}: {{ selected_subject.name }} &bull; {{ selected_date }}
+                </h6>
+                <small class="text-muted">Department of {{ selected_subject.department.code }} &bull; Semester {{ selected_subject.semester }}</small>
+            </div>
+            <button type="button" class="btn btn-sm btn-outline-success rounded-pill" id="btn-mark-all-present">
+                <i class="fas fa-check-double me-1"></i> Mark All Present
+            </button>
+        </div>
+        <div class="card-custom-body p-0">
+            <form method="post">
+                {% csrf_token %}
+                <input type="hidden" name="subject_id" value="{{ selected_subject.id }}">
+                <input type="hidden" name="attendance_date" value="{{ selected_date }}">
+
+                <div class="table-responsive">
+                    <table class="table-custom">
+                        <thead>
+                            <tr>
+                                <th>Roll Number</th>
+                                <th>Student Name</th>
+                                <th>Overall Att %</th>
+                                <th class="text-center">Status</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for st in students %}
+                            <tr>
+                                <td><span class="badge bg-primary text-white fw-bold">{{ st.roll_number }}</span></td>
+                                <td><div class="fw-bold text-dark">{{ st.display_name }}</div></td>
+                                <td>
+                                    {% with att=st.get_overall_attendance %}
+                                    <span class="small fw-bold {% if att < 75 %}text-danger{% else %}text-success{% endif %}">{{ att }}%</span>
+                                    {% endwith %}
+                                </td>
+                                <td class="text-center">
+                                    <div class="btn-group" role="group">
+                                        <input type="radio" class="btn-check" name="status_{{ st.id }}" id="present_{{ st.id }}" value="PRESENT" 
+                                            {% if attendance_records|get_item:st.id == 'PRESENT' or not attendance_records|get_item:st.id %}checked{% endif %}>
+                                        <label class="btn btn-outline-success btn-sm" for="present_{{ st.id }}">Present</label>
+
+                                        <input type="radio" class="btn-check" name="status_{{ st.id }}" id="absent_{{ st.id }}" value="ABSENT"
+                                            {% if attendance_records|get_item:st.id == 'ABSENT' %}checked{% endif %}>
+                                        <label class="btn btn-outline-danger btn-sm" for="absent_{{ st.id }}">Absent</label>
+
+                                        <input type="radio" class="btn-check" name="status_{{ st.id }}" id="late_{{ st.id }}" value="LATE"
+                                            {% if attendance_records|get_item:st.id == 'LATE' %}checked{% endif %}>
+                                        <label class="btn btn-outline-warning btn-sm" for="late_{{ st.id }}">Late</label>
+
+                                        <input type="radio" class="btn-check" name="status_{{ st.id }}" id="od_{{ st.id }}" value="ON_DUTY"
+                                            {% if attendance_records|get_item:st.id == 'ON_DUTY' %}checked{% endif %}>
+                                        <label class="btn btn-outline-info btn-sm" for="od_{{ st.id }}">OD</label>
+                                    </div>
+                                </td>
+                            </tr>
+                            {% empty %}
+                            <tr>
+                                <td colspan="4" class="text-center py-4 text-muted">No students enrolled in this semester/department.</td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+
+                <div class="p-3 bg-light border-top text-end">
+                    <button type="submit" class="btn btn-primary rounded-pill px-4 fw-bold shadow-sm">
+                        <i class="fas fa-save me-1"></i> Save Daily Attendance
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+    {% endif %}
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+    document.addEventListener('DOMContentLoaded', function() {
+        const markAllBtn = document.getElementById('btn-mark-all-present');
+        if (markAllBtn) {
+            markAllBtn.addEventListener('click', function() {
+                const presentRadios = document.querySelectorAll('input[type="radio"][value="PRESENT"]');
+                presentRadios.forEach(radio => radio.checked = true);
+            });
+        }
+    });
+</script>
+{% endblock %}

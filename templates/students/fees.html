@@ -1,0 +1,359 @@
+{% extends 'base.html' %}
+{% load static %}
+{% load humanize %}
+
+{% block title %}Fee Payments & Financial Ledger | Student Portal{% endblock %}
+{% block page_heading %}Fee Payments & Accounts Center{% endblock %}
+
+{% block content %}
+<div class="container-fluid">
+    <!-- Header & Action Buttons -->
+    <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-4">
+        <div>
+            <h5 class="fw-bold text-dark mb-1 d-flex align-items-center gap-2">
+                <i class="fas fa-file-invoice-dollar text-primary"></i> Student Fee Hub & Invoices
+            </h5>
+            <p class="text-muted small mb-0">Track college tuition, semester exams, laboratory, library fees, and instant online receipts.</p>
+        </div>
+        <div class="d-flex gap-2">
+            <button class="btn btn-outline-primary rounded-pill px-3 shadow-sm btn-sm" data-bs-toggle="modal" data-bs-target="#feeInquiryModal">
+                <i class="fas fa-hand-holding-dollar me-1"></i> Request Fee Concession / Inquiry (Admin)
+            </button>
+        </div>
+    </div>
+
+    <!-- 1. Top Summary Metric Cards -->
+    <div class="row g-3 mb-4">
+        <div class="col-sm-6 col-lg-3">
+            <div class="card-custom p-3 shadow-sm border-0 bg-white">
+                <div class="d-flex justify-content-between align-items-center">
+                    <div>
+                        <span class="text-muted small text-uppercase fw-bold">Total Demand</span>
+                        <h4 class="fw-bold text-dark mb-0 mt-1">₹{{ total_demanded|intcomma }}</h4>
+                    </div>
+                    <div class="rounded-circle bg-primary-subtle text-primary d-flex align-items-center justify-content-center" style="width: 46px; height: 46px; font-size: 1.2rem;">
+                        <i class="fas fa-receipt"></i>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-sm-6 col-lg-3">
+            <div class="card-custom p-3 shadow-sm border-0 bg-white">
+                <div class="d-flex justify-content-between align-items-center">
+                    <div>
+                        <span class="text-muted small text-uppercase fw-bold">Total Paid</span>
+                        <h4 class="fw-bold text-success mb-0 mt-1">₹{{ total_paid|intcomma }}</h4>
+                    </div>
+                    <div class="rounded-circle bg-success-subtle text-success d-flex align-items-center justify-content-center" style="width: 46px; height: 46px; font-size: 1.2rem;">
+                        <i class="fas fa-check-double"></i>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-sm-6 col-lg-3">
+            <div class="card-custom p-3 shadow-sm border-0 bg-white">
+                <div class="d-flex justify-content-between align-items-center">
+                    <div>
+                        <span class="text-muted small text-uppercase fw-bold">Pending Dues</span>
+                        <h4 class="fw-bold {% if total_pending > 0 %}text-danger{% else %}text-muted{% endif %} mb-0 mt-1">₹{{ total_pending|intcomma }}</h4>
+                    </div>
+                    <div class="rounded-circle bg-danger-subtle text-danger d-flex align-items-center justify-content-center" style="width: 46px; height: 46px; font-size: 1.2rem;">
+                        <i class="fas fa-clock"></i>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-sm-6 col-lg-3">
+            <div class="card-custom p-3 shadow-sm border-0 bg-white">
+                <div class="d-flex justify-content-between align-items-center">
+                    <div>
+                        <span class="text-muted small text-uppercase fw-bold">Clearance Status</span>
+                        <h6 class="fw-bold mb-0 mt-2">
+                            {% if total_pending == 0 %}
+                                <span class="badge bg-success px-3 py-1 rounded-pill"><i class="fas fa-shield-halved me-1"></i> All Dues Cleared</span>
+                            {% elif overdue_count > 0 %}
+                                <span class="badge bg-danger px-3 py-1 rounded-pill"><i class="fas fa-triangle-exclamation me-1"></i> Overdue Dues</span>
+                            {% else %}
+                                <span class="badge bg-warning text-dark px-3 py-1 rounded-pill"><i class="fas fa-hourglass-half me-1"></i> Dues Pending</span>
+                            {% endif %}
+                        </h6>
+                    </div>
+                    <div class="rounded-circle bg-info-subtle text-info-emphasis d-flex align-items-center justify-content-center" style="width: 46px; height: 46px; font-size: 1.2rem;">
+                        <i class="fas fa-landmark"></i>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- 2. Category Filter Pills -->
+    <div class="card-custom p-2 mb-4 shadow-sm border-0 bg-white">
+        <div class="d-flex flex-wrap gap-2 align-items-center">
+            <a href="{% url 'fees:student_fees' %}" class="btn btn-sm rounded-pill px-3 {% if not selected_cat %}btn-primary fw-bold{% else %}btn-light text-muted border{% endif %}">
+                All Fees
+            </a>
+            {% for cat in categories_summary %}
+            <a href="?cat={{ cat.code }}" class="btn btn-sm rounded-pill px-3 {% if selected_cat == cat.code %}btn-primary fw-bold{% else %}btn-light text-muted border{% endif %}">
+                {{ cat.label }} (₹{{ cat.demanded|intcomma }})
+            </a>
+            {% endfor %}
+        </div>
+    </div>
+
+    <!-- 3. Main Fee Invoices / Demands Table -->
+    <div class="card-custom shadow-sm border-0 mb-4 bg-white">
+        <div class="card-custom-header p-3 bg-light d-flex justify-content-between align-items-center">
+            <h6 class="card-custom-title mb-0 fw-bold">
+                <i class="fas fa-list-check text-primary me-2"></i> Semester Fee Demands & Invoices
+            </h6>
+            <span class="badge bg-primary-subtle text-primary rounded-pill">{{ fee_records.count }} invoices</span>
+        </div>
+
+        <div class="card-custom-body p-0">
+            <div class="table-responsive">
+                <table class="table table-hover align-middle mb-0">
+                    <thead class="table-light text-muted small text-uppercase">
+                        <tr>
+                            <th>Challan / Ref No</th>
+                            <th>Fee Category</th>
+                            <th>Fee Particulars</th>
+                            <th class="text-end">Total Amount</th>
+                            <th class="text-end">Paid Amount</th>
+                            <th class="text-end">Balance Due</th>
+                            <th>Due Date</th>
+                            <th>Status</th>
+                            <th class="text-end pe-3">Action</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for fee in fee_records %}
+                        <tr>
+                            <td>
+                                <span class="badge bg-light text-dark border font-monospace">{{ fee.challan_number }}</span>
+                            </td>
+                            <td>
+                                <span class="badge {{ fee.category_badge_class }} small">{{ fee.get_category_display }}</span>
+                            </td>
+                            <td>
+                                <strong class="text-dark">{{ fee.title }}</strong>
+                                <div class="small text-muted">Sem {{ fee.semester }} &bull; AY {{ fee.academic_year }}</div>
+                            </td>
+                            <td class="text-end fw-bold text-dark">₹{{ fee.amount|intcomma }}</td>
+                            <td class="text-end text-success fw-bold">₹{{ fee.paid_amount|intcomma }}</td>
+                            <td class="text-end {% if fee.balance_amount > 0 %}text-danger fw-bold{% else %}text-muted{% endif %}">
+                                ₹{{ fee.balance_amount|intcomma }}
+                            </td>
+                            <td>
+                                <small class="text-muted">{{ fee.due_date|date:"M d, Y" }}</small>
+                            </td>
+                            <td>
+                                <span class="badge {{ fee.badge_class }} rounded-pill">{{ fee.get_status_display }}</span>
+                            </td>
+                            <td class="text-end pe-3 text-nowrap">
+                                {% if fee.balance_amount > 0 %}
+                                    <button class="btn btn-sm btn-primary rounded-pill px-3 shadow-sm" data-bs-toggle="modal" data-bs-target="#payModal{{ fee.id }}">
+                                        <i class="fas fa-credit-card me-1"></i> Pay Now
+                                    </button>
+                                {% else %}
+                                    {% with last_payment=fee.payments.last %}
+                                    {% if last_payment %}
+                                        <a href="{% url 'fees:receipt' last_payment.id %}" class="btn btn-sm btn-outline-success rounded-pill px-3">
+                                            <i class="fas fa-file-invoice me-1"></i> Receipt
+                                        </a>
+                                    {% else %}
+                                        <span class="badge bg-success-subtle text-success">Cleared</span>
+                                    {% endif %}
+                                    {% endwith %}
+                                {% endif %}
+                            </td>
+                        </tr>
+
+                        <!-- Pay Now Modal for this Fee Item -->
+                        {% if fee.balance_amount > 0 %}
+                        <div class="modal fade" id="payModal{{ fee.id }}" tabindex="-1" aria-labelledby="payModalLabel{{ fee.id }}" aria-hidden="true">
+                            <div class="modal-dialog modal-dialog-centered">
+                                <div class="modal-content rounded-4 border-0 shadow">
+                                    <div class="modal-header bg-light border-bottom p-3">
+                                        <h6 class="modal-title fw-bold text-dark" id="payModalLabel{{ fee.id }}">
+                                            <i class="fas fa-lock text-success me-2"></i> Secure Online Payment
+                                        </h6>
+                                        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                                    </div>
+                                    <form method="post" action="{% url 'fees:pay' fee.id %}">
+                                        {% csrf_token %}
+                                        <div class="modal-body p-4">
+                                            <div class="p-3 bg-light rounded-3 border mb-3">
+                                                <div class="d-flex justify-content-between text-muted small mb-1">
+                                                    <span>Challan Number:</span>
+                                                    <span class="fw-bold text-dark font-monospace">{{ fee.challan_number }}</span>
+                                                </div>
+                                                <div class="d-flex justify-content-between text-muted small mb-1">
+                                                    <span>Fee Particulars:</span>
+                                                    <span class="fw-bold text-dark">{{ fee.title }}</span>
+                                                </div>
+                                                <div class="d-flex justify-content-between text-muted small">
+                                                    <span>Total Pending:</span>
+                                                    <span class="fw-bold text-danger fs-6">₹{{ fee.balance_amount|intcomma }}</span>
+                                                </div>
+                                            </div>
+
+                                            <div class="mb-3">
+                                                <label class="form-label small fw-bold text-dark">Payment Amount (Rs.):</label>
+                                                <input type="number" step="0.01" name="amount_paid" class="form-control fw-bold fs-5 text-primary" value="{{ fee.balance_amount }}" max="{{ fee.balance_amount }}" min="1" required>
+                                            </div>
+
+                                            <div class="mb-3">
+                                                <label class="form-label small fw-bold text-dark">Select Payment Method:</label>
+                                                <select name="payment_mode" class="form-select">
+                                                    <option value="ONLINE_UPI">Instant UPI (Google Pay, PhonePe, Paytm, BHIM)</option>
+                                                    <option value="NET_BANKING">Internet Banking (HDFC, SBI, ICICI, Axis)</option>
+                                                    <option value="DEBIT_CARD">Debit Card / Credit Card (Visa, MasterCard, RuPay)</option>
+                                                </select>
+                                            </div>
+
+                                            <div class="mb-2">
+                                                <label class="form-label small text-muted">UPI / Transaction Ref (Optional):</label>
+                                                <input type="text" name="transaction_id" class="form-control form-control-sm" placeholder="Auto-generated if left blank">
+                                            </div>
+
+                                            <div class="alert alert-info small py-2 mb-0 mt-3 d-flex align-items-center gap-2">
+                                                <i class="fas fa-shield-check fs-5"></i>
+                                                <span>Instant official computerized receipt will be generated upon completion.</span>
+                                            </div>
+                                        </div>
+                                        <div class="modal-footer bg-light border-top p-3">
+                                            <button type="button" class="btn btn-sm btn-secondary rounded-pill px-3" data-bs-dismiss="modal">Cancel</button>
+                                            <button type="submit" class="btn btn-primary rounded-pill px-4 fw-bold shadow-sm">
+                                                <i class="fas fa-lock me-1"></i> Proceed to Pay
+                                            </button>
+                                        </div>
+                                    </form>
+                                </div>
+                            </div>
+                        </div>
+                        {% endif %}
+                        {% empty %}
+                        <tr>
+                            <td colspan="9" class="text-center py-5 text-muted">
+                                <i class="fas fa-file-invoice-dollar fa-3x mb-3 text-secondary d-block"></i>
+                                <h6>No fee invoices found for this criteria.</h6>
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <!-- 4. Payment Receipts & Transactions History -->
+    {% if payment_history %}
+    <div class="card-custom shadow-sm border-0 mb-4 bg-white">
+        <div class="card-custom-header p-3 bg-light d-flex justify-content-between align-items-center">
+            <h6 class="card-custom-title mb-0 fw-bold">
+                <i class="fas fa-history text-success me-2"></i> Payment History & Verified Receipts
+            </h6>
+            <span class="badge bg-success-subtle text-success rounded-pill">{{ payment_history.count }} transactions</span>
+        </div>
+        <div class="card-custom-body p-0">
+            <div class="table-responsive">
+                <table class="table table-hover align-middle mb-0">
+                    <thead class="table-light text-muted small text-uppercase">
+                        <tr>
+                            <th>Receipt No</th>
+                            <th>Fee Particulars</th>
+                            <th>Payment Date & Time</th>
+                            <th>Mode</th>
+                            <th>Transaction Ref</th>
+                            <th class="text-end">Amount Paid</th>
+                            <th class="text-end pe-3">Receipt</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for p in payment_history %}
+                        <tr>
+                            <td>
+                                <strong class="text-dark font-monospace">{{ p.receipt_number }}</strong>
+                            </td>
+                            <td>
+                                <span class="badge {{ p.student_fee.category_badge_class }} small me-1">{{ p.student_fee.get_category_display }}</span>
+                                <span class="text-dark">{{ p.student_fee.title }}</span>
+                            </td>
+                            <td>
+                                <small class="text-muted">{{ p.payment_date|date:"M d, Y h:i A" }}</small>
+                            </td>
+                            <td>
+                                <span class="badge bg-light text-dark border small">{{ p.get_payment_mode_display }}</span>
+                            </td>
+                            <td>
+                                <small class="text-muted font-monospace">{{ p.transaction_id }}</small>
+                            </td>
+                            <td class="text-end fw-bold text-success">
+                                ₹{{ p.amount_paid|intcomma }}
+                            </td>
+                            <td class="text-end pe-3">
+                                <a href="{% url 'fees:receipt' p.id %}" target="_blank" class="btn btn-sm btn-outline-primary rounded-pill px-3">
+                                    <i class="fas fa-print me-1"></i> View Receipt
+                                </a>
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+    {% endif %}
+</div>
+
+<!-- Fee Concession & Inquiry Modal (Student -> Admin) -->
+<div class="modal fade" id="feeInquiryModal" tabindex="-1" aria-labelledby="feeInquiryModalLabel" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered modal-lg">
+        <div class="modal-content rounded-4 border-0 shadow">
+            <div class="modal-header bg-light border-bottom p-3">
+                <h6 class="modal-title fw-bold text-dark" id="feeInquiryModalLabel">
+                    <i class="fas fa-paper-plane text-primary me-2"></i> Submit Fee Inquiry / Concession Application to Admin
+                </h6>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <form method="post" action="{% url 'fees:inquiry_submit' %}" enctype="multipart/form-data">
+                {% csrf_token %}
+                <div class="modal-body p-4">
+                    <div class="alert alert-light border small py-2 mb-3">
+                        <i class="fas fa-info-circle text-primary me-1"></i> This request will be routed directly to the <strong>College Administration & Examination Cell</strong>. You will receive updates in your <strong>Message Box</strong>.
+                    </div>
+
+                    <div class="row g-3">
+                        <div class="col-md-6">
+                            <label class="form-label small fw-bold text-dark">Inquiry Category:</label>
+                            {{ inquiry_form.inquiry_type }}
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label small fw-bold text-dark">Subject / Heading:</label>
+                            {{ inquiry_form.subject }}
+                        </div>
+                        <div class="col-12">
+                            <label class="form-label small fw-bold text-dark">Details & Academic Justification:</label>
+                            {{ inquiry_form.details }}
+                        </div>
+                        <div class="col-12">
+                            <label class="form-label small fw-bold text-dark">Supporting Document (Income Cert / Merit / Challan):</label>
+                            {{ inquiry_form.supporting_document }}
+                            <small class="text-muted d-block mt-1">Optional: Upload PDF, image, or receipt (max 10MB)</small>
+                        </div>
+                    </div>
+                </div>
+                <div class="modal-footer bg-light border-top p-3">
+                    <button type="button" class="btn btn-sm btn-secondary rounded-pill px-3" data-bs-dismiss="modal">Cancel</button>
+                    <button type="submit" class="btn btn-primary rounded-pill px-4 fw-bold shadow-sm">
+                        <i class="fas fa-paper-plane me-1"></i> Submit to Admin
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+{% endblock %}

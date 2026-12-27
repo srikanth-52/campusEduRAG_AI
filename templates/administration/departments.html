@@ -1,0 +1,96 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}Department Management | College Admin{% endblock %}
+{% block page_heading %}Academic Department Management{% endblock %}
+
+{% block content %}
+<div class="container-fluid">
+    <div class="row g-4">
+        <!-- Add Department Form -->
+        <div class="col-lg-4">
+            <div class="card-custom">
+                <div class="card-custom-header">
+                    <h6 class="card-custom-title"><i class="fas fa-plus-circle text-primary"></i> Add New Department</h6>
+                </div>
+                <div class="card-custom-body">
+                    <form method="post">
+                        {% csrf_token %}
+                        <div class="mb-3">
+                            <label class="form-label small fw-bold">Department Name</label>
+                            {{ form.name }}
+                        </div>
+                        <div class="mb-3">
+                            <label class="form-label small fw-bold">Department Code</label>
+                            {{ form.code }}
+                        </div>
+                        <div class="mb-3">
+                            <label class="form-label small fw-bold">Established Year</label>
+                            {{ form.established_year }}
+                        </div>
+                        <div class="mb-3">
+                            <label class="form-label small fw-bold">Head of Department (HOD)</label>
+                            {{ form.hod }}
+                        </div>
+                        <div class="mb-4">
+                            <label class="form-label small fw-bold">Description</label>
+                            {{ form.description }}
+                        </div>
+                        <button type="submit" class="btn btn-primary w-100 rounded-pill fw-bold">
+                            <i class="fas fa-save me-1"></i> Create Department
+                        </button>
+                    </form>
+                </div>
+            </div>
+        </div>
+
+        <!-- Departments List -->
+        <div class="col-lg-8">
+            <div class="card-custom">
+                <div class="card-custom-header">
+                    <h6 class="card-custom-title"><i class="fas fa-building-columns text-primary"></i> Existing Departments ({{ departments.count }})</h6>
+                </div>
+                <div class="card-custom-body p-0">
+                    <div class="table-responsive">
+                        <table class="table-custom">
+                            <thead>
+                                <tr>
+                                    <th>Code</th>
+                                    <th>Department Name</th>
+                                    <th>Head of Dept</th>
+                                    <th>Faculty</th>
+                                    <th>Students</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {% for dept in departments %}
+                                <tr>
+                                    <td><span class="badge bg-primary-subtle text-primary fw-bold">{{ dept.code }}</span></td>
+                                    <td>
+                                        <div class="fw-bold text-dark">{{ dept.name }}</div>
+                                        <small class="text-muted">Est. {{ dept.established_year }}</small>
+                                    </td>
+                                    <td>
+                                        {% if dept.hod %}
+                                            <span class="text-dark small fw-semibold">{{ dept.hod.display_name }}</span>
+                                        {% else %}
+                                            <span class="text-muted small italic">Not Assigned</span>
+                                        {% endif %}
+                                    </td>
+                                    <td><span class="badge bg-light text-dark border">{{ dept.faculty_count }}</span></td>
+                                    <td><span class="badge bg-light text-dark border">{{ dept.student_count }}</span></td>
+                                </tr>
+                                {% empty %}
+                                <tr>
+                                    <td colspan="5" class="text-center py-4 text-muted">No departments configured yet.</td>
+                                </tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

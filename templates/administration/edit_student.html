@@ -1,0 +1,113 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}Edit Student Record | College Admin{% endblock %}
+{% block page_heading %}Edit Student Information{% endblock %}
+
+{% block content %}
+<div class="container-fluid">
+    <div class="row justify-content-center">
+        <div class="col-lg-8">
+            <div class="card-custom">
+                <div class="card-custom-header">
+                    <div class="d-flex align-items-center gap-2">
+                        <a href="{% url 'administration:student_list' %}" class="btn btn-sm btn-outline-secondary rounded-pill me-2">
+                            <i class="fas fa-arrow-left"></i> Back to Directory
+                        </a>
+                        <h6 class="card-custom-title mb-0">
+                            <i class="fas fa-user-pen text-primary"></i> Edit: {{ student.display_name }} ({{ student.roll_number }})
+                        </h6>
+                    </div>
+                </div>
+                <div class="card-custom-body p-4">
+                    <form method="post">
+                        {% csrf_token %}
+
+                        <div class="row g-3 mb-3">
+                            <div class="col-md-6">
+                                <label class="form-label small fw-bold text-dark">First Name</label>
+                                {{ form.first_name }}
+                            </div>
+                            <div class="col-md-6">
+                                <label class="form-label small fw-bold text-dark">Last Name</label>
+                                {{ form.last_name }}
+                            </div>
+                        </div>
+
+                        <div class="row g-3 mb-3">
+                            <div class="col-md-6">
+                                <label class="form-label small fw-bold text-dark">Roll Number (Unique ID)</label>
+                                {{ form.roll_number }}
+                            </div>
+                            <div class="col-md-6">
+                                <label class="form-label small fw-bold text-dark">Department</label>
+                                {{ form.department }}
+                            </div>
+                        </div>
+
+                        <div class="row g-3 mb-3">
+                            <div class="col-md-6">
+                                <label class="form-label small fw-bold text-dark">Email Address</label>
+                                {{ form.email }}
+                            </div>
+                            <div class="col-md-6">
+                                <label class="form-label small fw-bold text-dark">Student Phone Number</label>
+                                {{ form.phone_number }}
+                            </div>
+                        </div>
+
+                        <div class="row g-3 mb-3">
+                            <div class="col-md-4">
+                                <label class="form-label small fw-bold text-dark">Year</label>
+                                {{ form.year }}
+                            </div>
+                            <div class="col-md-4">
+                                <label class="form-label small fw-bold text-dark">Semester</label>
+                                {{ form.semester }}
+                            </div>
+                            <div class="col-md-4">
+                                <label class="form-label small fw-bold text-dark">Section</label>
+                                {{ form.section }}
+                            </div>
+                        </div>
+
+                        <div class="row g-3 mb-3">
+                            <div class="col-md-6">
+                                <label class="form-label small fw-bold text-dark">Batch Year</label>
+                                {{ form.batch_year }}
+                            </div>
+                            <div class="col-md-6">
+                                <label class="form-label small fw-bold text-dark">CGPA (Scale of 10.0)</label>
+                                {{ form.cgpa }}
+                            </div>
+                        </div>
+
+                        <div class="row g-3 mb-3">
+                            <div class="col-md-6">
+                                <label class="form-label small fw-bold text-dark">Parent / Guardian Name</label>
+                                {{ form.parent_name }}
+                            </div>
+                            <div class="col-md-6">
+                                <label class="form-label small fw-bold text-dark">Parent Phone Number</label>
+                                {{ form.parent_phone }}
+                            </div>
+                        </div>
+
+                        <div class="mb-4">
+                            <label class="form-label small fw-bold text-dark">Permanent Residential Address</label>
+                            {{ form.address }}
+                        </div>
+
+                        <div class="d-flex justify-content-between align-items-center pt-3 border-top">
+                            <a href="{% url 'administration:student_list' %}" class="btn btn-light rounded-pill px-4">Cancel</a>
+                            <button type="submit" class="btn btn-primary rounded-pill px-4 fw-bold">
+                                <i class="fas fa-save me-1"></i> Save Student Changes
+                            </button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

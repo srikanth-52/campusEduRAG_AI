@@ -1,0 +1,71 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}Study Materials | Student Portal{% endblock %}
+{% block page_heading %}Course Materials & Syllabus Documents{% endblock %}
+
+{% block content %}
+<div class="container-fluid">
+    <!-- Filter Bar -->
+    <div class="card-custom mb-4">
+        <div class="card-custom-body p-3">
+            <form method="get" class="row g-2 align-items-center">
+                <div class="col-md-6">
+                    <select name="subject" class="form-select" onchange="this.form.submit()">
+                        <option value="">All Subjects (Semester {{ student.semester }})</option>
+                        {% for s in subjects %}
+                            <option value="{{ s.id }}" {% if selected_subj|add:"0" == s.id %}selected{% endif %}>
+                                {{ s.code }} - {{ s.name }}
+                            </option>
+                        {% endfor %}
+                    </select>
+                </div>
+                <div class="col-md-6 text-md-end">
+                    <span class="text-muted small">Showing {{ materials.count }} documents available for your course</span>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Materials Grid -->
+    <div class="row g-4">
+        {% for doc in materials %}
+        <div class="col-md-6 col-lg-4">
+            <div class="card-custom h-100 d-flex flex-column justify-content-between p-3">
+                <div>
+                    <div class="d-flex justify-content-between align-items-center mb-2">
+                        <span class="badge bg-primary-subtle text-primary">{{ doc.get_document_type_display }}</span>
+                        <span class="badge bg-light text-dark border">{{ doc.file_extension }}</span>
+                    </div>
+                    <h6 class="fw-bold text-dark mb-2">{{ doc.title }}</h6>
+                    <p class="text-muted small mb-3">{{ doc.description|default:"Official department study resource." }}</p>
+                    
+                    {% if doc.subject %}
+                    <div class="mb-3">
+                        <span class="badge bg-secondary-subtle text-secondary" style="font-size: 0.75rem;">
+                            <i class="fas fa-book me-1"></i> {{ doc.subject.name }} ({{ doc.subject.code }})
+                        </span>
+                    </div>
+                    {% endif %}
+                </div>
+
+                <div class="pt-3 border-top d-flex justify-content-between align-items-center">
+                    <small class="text-muted" style="font-size: 0.75rem;">By {{ doc.uploaded_by.display_name }}</small>
+                    {% if doc.file %}
+                        <a href="{{ doc.file.url }}" target="_blank" class="btn btn-sm btn-primary rounded-pill px-3">
+                            <i class="fas fa-download me-1"></i> Download
+                        </a>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+        {% empty %}
+        <div class="col-12 text-center py-5">
+            <i class="fas fa-folder-open text-muted fs-1 mb-3"></i>
+            <h5 class="fw-bold text-dark">No Study Materials Found</h5>
+            <p class="text-muted small">Course lecture notes and documents will appear here once uploaded by your professors.</p>
+        </div>
+        {% endfor %}
+    </div>
+</div>
+{% endblock %}

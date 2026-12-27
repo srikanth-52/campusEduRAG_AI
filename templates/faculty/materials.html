@@ -1,0 +1,110 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}Study Materials | Faculty Portal{% endblock %}
+{% block page_heading %}Course Materials & RAG Knowledge Ingestion{% endblock %}
+
+{% block content %}
+<div class="container-fluid">
+    <div class="row g-4">
+        <!-- Upload Form -->
+        <div class="col-lg-4">
+            <div class="card-custom">
+                <div class="card-custom-header">
+                    <h6 class="card-custom-title"><i class="fas fa-file-arrow-up text-primary"></i> Upload Study Notes / Syllabus</h6>
+                </div>
+                <div class="card-custom-body">
+                    <form method="post" enctype="multipart/form-data">
+                        {% csrf_token %}
+                        <div class="mb-3">
+                            <label class="form-label small fw-bold">Material Title</label>
+                            {{ form.title }}
+                        </div>
+                        <div class="mb-3">
+                            <label class="form-label small fw-bold">Document Category</label>
+                            {{ form.document_type }}
+                        </div>
+                        <div class="mb-3">
+                            <label class="form-label small fw-bold">Subject</label>
+                            {{ form.subject }}
+                        </div>
+                        <div class="mb-3">
+                            <label class="form-label small fw-bold">Attach File (PDF, TXT, DOCX)</label>
+                            {{ form.file }}
+                        </div>
+                        <div class="mb-4">
+                            <label class="form-label small fw-bold">Topic Description</label>
+                            {{ form.description }}
+                        </div>
+                        <button type="submit" class="btn btn-primary w-100 rounded-pill fw-bold">
+                            <i class="fas fa-cloud-arrow-up me-1"></i> Upload & Feed into RAG AI
+                        </button>
+                    </form>
+                </div>
+            </div>
+        </div>
+
+        <!-- Materials List -->
+        <div class="col-lg-8">
+            <div class="card-custom">
+                <div class="card-custom-header">
+                    <h6 class="card-custom-title"><i class="fas fa-folder-open text-primary"></i> Uploaded Course Materials</h6>
+                </div>
+                <div class="card-custom-body p-0">
+                    <div class="table-responsive">
+                        <table class="table-custom">
+                            <thead>
+                                <tr>
+                                    <th>Material Title</th>
+                                    <th>Subject</th>
+                                    <th>Type</th>
+                                    <th>RAG Indexed</th>
+                                    <th>Action</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {% for m in my_materials %}
+                                <tr>
+                                    <td>
+                                        <div class="fw-bold text-dark">{{ m.title }}</div>
+                                        <small class="text-muted">Uploaded {{ m.uploaded_at|date:"M d, Y" }}</small>
+                                    </td>
+                                    <td>
+                                        {% if m.subject %}
+                                            <span class="badge bg-primary-subtle text-primary">{{ m.subject.code }}</span>
+                                        {% else %}
+                                            <span class="text-muted small">General</span>
+                                        {% endif %}
+                                    </td>
+                                    <td><span class="badge bg-light text-dark border">{{ m.get_document_type_display }}</span></td>
+                                    <td>
+                                        {% if m.is_indexed_in_rag %}
+                                            <span class="badge bg-success-subtle text-success border border-success-subtle">
+                                                <i class="fas fa-check-circle me-1"></i> {{ m.chunk_count }} Chunks
+                                            </span>
+                                        {% else %}
+                                            <span class="badge bg-warning-subtle text-warning">Pending</span>
+                                        {% endif %}
+                                    </td>
+                                    <td>
+                                        {% if m.file %}
+                                            <a href="{{ m.file.url }}" target="_blank" class="btn btn-sm btn-outline-secondary" title="Download">
+                                                <i class="fas fa-download"></i>
+                                            </a>
+                                        {% endif %}
+                                    </td>
+                                </tr>
+                                {% empty %}
+                                <tr>
+                                    <td colspan="5" class="text-center py-4 text-muted">You haven't uploaded any study materials yet.</td>
+                                </tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

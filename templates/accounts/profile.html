@@ -1,0 +1,217 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}User Profile | {{ user.display_name }}{% endblock %}
+{% block page_heading %}Profile Settings{% endblock %}
+
+{% block content %}
+<div class="container-fluid">
+    <div class="row g-4">
+        <!-- Profile Overview Card -->
+        <div class="col-lg-4">
+            <div class="card-custom text-center">
+                <div class="card-custom-body p-4">
+                    <div class="rounded-circle bg-primary text-white d-inline-flex align-items-center justify-content-center shadow mb-3" style="width: 80px; height: 80px; font-size: 2rem; font-weight: 800;">
+                        {{ user.first_name|default:user.username|make_list|first|upper }}
+                    </div>
+                    <h5 class="fw-bold text-dark mb-1">{{ user.display_name }}</h5>
+                    <p class="text-muted small mb-3">{{ user.email }}</p>
+
+                    <!-- Role Badge -->
+                    {% if user.is_admin_role %}
+                        <span class="badge-role badge-admin mb-3"><i class="fas fa-shield-halved"></i> Administrator</span>
+                    {% elif user.is_hod_role %}
+                        <span class="badge-role badge-hod mb-3"><i class="fas fa-user-tie"></i> Head of Department</span>
+                    {% elif user.is_faculty_role %}
+                        <span class="badge-role badge-faculty mb-3"><i class="fas fa-chalkboard-user"></i> Faculty Member</span>
+                    {% else %}
+                        <span class="badge-role badge-student mb-3"><i class="fas fa-user-graduate"></i> Student ({{ student_profile.roll_number }})</span>
+                    {% endif %}
+
+                    <hr class="my-3">
+
+                    <!-- Role-Specific Meta Details -->
+                    {% if student_profile %}
+                    <div class="text-start small">
+                        <div class="d-flex justify-content-between py-1 border-bottom">
+                            <span class="text-muted">Roll Number:</span>
+                            <span class="fw-bold text-dark">{{ student_profile.roll_number }}</span>
+                        </div>
+                        <div class="d-flex justify-content-between py-1 border-bottom">
+                            <span class="text-muted">Department:</span>
+                            <span class="fw-bold text-dark">{{ student_profile.department.name }}</span>
+                        </div>
+                        <div class="d-flex justify-content-between py-1 border-bottom">
+                            <span class="text-muted">Current Sem:</span>
+                            <span class="fw-bold text-dark">Semester {{ student_profile.semester }} (Year {{ student_profile.year }})</span>
+                        </div>
+                        <div class="d-flex justify-content-between py-1 border-bottom">
+                            <span class="text-muted">Section:</span>
+                            <span class="fw-bold text-dark">Section {{ student_profile.section }}</span>
+                        </div>
+                        <div class="d-flex justify-content-between py-1">
+                            <span class="text-muted">Current CGPA:</span>
+                            <span class="fw-bold text-primary">{{ student_profile.cgpa }} / 10.0</span>
+                        </div>
+                    </div>
+                    {% elif faculty_profile %}
+                    <div class="text-start small">
+                        <div class="d-flex justify-content-between py-1 border-bottom">
+                            <span class="text-muted">Employee ID:</span>
+                            <span class="fw-bold text-dark">{{ faculty_profile.employee_id }}</span>
+                        </div>
+                        <div class="d-flex justify-content-between py-1 border-bottom">
+                            <span class="text-muted">Department:</span>
+                            <span class="fw-bold text-dark">{{ faculty_profile.department.name }}</span>
+                        </div>
+                        <div class="d-flex justify-content-between py-1 border-bottom">
+                            <span class="text-muted">Designation:</span>
+                            <span class="fw-bold text-dark">{{ faculty_profile.get_designation_display }}</span>
+                        </div>
+                        <div class="d-flex justify-content-between py-1">
+                            <span class="text-muted">Qualification:</span>
+                            <span class="fw-bold text-dark">{{ faculty_profile.qualification }}</span>
+                        </div>
+                    </div>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+
+        <!-- Profile Details Column -->
+        <div class="col-lg-8">
+            {% if is_admin %}
+            <div class="card-custom">
+                <div class="card-custom-header">
+                    <h6 class="card-custom-title"><i class="fas fa-user-pen text-primary"></i> Administrator Profile Settings</h6>
+                </div>
+                <div class="card-custom-body">
+                    <form method="post" enctype="multipart/form-data">
+                        {% csrf_token %}
+                        
+                        <div class="row g-3 mb-3">
+                            <div class="col-md-6">
+                                <label class="form-label small fw-bold text-dark">First Name</label>
+                                {{ form.first_name }}
+                            </div>
+                            <div class="col-md-6">
+                                <label class="form-label small fw-bold text-dark">Last Name</label>
+                                {{ form.last_name }}
+                            </div>
+                        </div>
+
+                        <div class="row g-3 mb-3">
+                            <div class="col-md-6">
+                                <label class="form-label small fw-bold text-dark">Email Address</label>
+                                {{ form.email }}
+                            </div>
+                            <div class="col-md-6">
+                                <label class="form-label small fw-bold text-dark">Phone Number</label>
+                                {{ form.phone_number }}
+                            </div>
+                        </div>
+
+                        <div class="mb-4">
+                            <label class="form-label small fw-bold text-dark">Profile Picture</label>
+                            {{ form.avatar }}
+                        </div>
+
+                        <button type="submit" class="btn btn-primary rounded-pill px-4 fw-bold">
+                            <i class="fas fa-save me-2"></i> Save Changes
+                        </button>
+                    </form>
+                </div>
+            </div>
+            {% else %}
+            <!-- Non-Admin Read-Only Information Card -->
+            <div class="card-custom mb-4">
+                <div class="card-custom-header">
+                    <h6 class="card-custom-title"><i class="fas fa-id-card text-primary"></i> Official Campus Record</h6>
+                    <span class="badge bg-light text-secondary border"><i class="fas fa-lock me-1"></i> Read Only</span>
+                </div>
+                <div class="card-custom-body">
+                    <div class="alert alert-info py-2 px-3 small border-0 rounded-3 mb-4 d-flex align-items-center gap-2">
+                        <i class="fas fa-shield-halved text-primary fs-5"></i>
+                        <div>
+                            <strong>Admin-Managed Record:</strong> Student and Faculty academic details are officially maintained by the <strong>College Administration</strong>. For corrections or updates, please contact the Academic Cell.
+                        </div>
+                    </div>
+
+                    {% if student_profile %}
+                    <div class="row g-3">
+                        <div class="col-md-6">
+                            <label class="text-muted small d-block">Full Name</label>
+                            <span class="fw-bold text-dark">{{ student_profile.display_name }}</span>
+                        </div>
+                        <div class="col-md-6">
+                            <label class="text-muted small d-block">Roll Number</label>
+                            <span class="fw-bold text-primary">{{ student_profile.roll_number }}</span>
+                        </div>
+                        <div class="col-md-6">
+                            <label class="text-muted small d-block">Department</label>
+                            <span class="fw-bold text-dark">{{ student_profile.department.name }} ({{ student_profile.department.code }})</span>
+                        </div>
+                        <div class="col-md-6">
+                            <label class="text-muted small d-block">Academic Year & Semester</label>
+                            <span class="fw-bold text-dark">Year {{ student_profile.year }} &bull; Semester {{ student_profile.semester }} (Sec {{ student_profile.section }})</span>
+                        </div>
+                        <div class="col-md-6">
+                            <label class="text-muted small d-block">Email Address</label>
+                            <span class="fw-bold text-dark">{{ user.email }}</span>
+                        </div>
+                        <div class="col-md-6">
+                            <label class="text-muted small d-block">Contact Phone</label>
+                            <span class="fw-bold text-dark">{{ user.phone_number|default:"Not Provided" }}</span>
+                        </div>
+                        <div class="col-md-6">
+                            <label class="text-muted small d-block">Parent / Guardian Name</label>
+                            <span class="fw-bold text-dark">{{ student_profile.parent_name|default:"Not Provided" }}</span>
+                        </div>
+                        <div class="col-md-6">
+                            <label class="text-muted small d-block">Parent Contact Phone</label>
+                            <span class="fw-bold text-dark">{{ student_profile.parent_phone|default:"Not Provided" }}</span>
+                        </div>
+                        <div class="col-12">
+                            <label class="text-muted small d-block">Residential Address</label>
+                            <span class="fw-bold text-dark">{{ student_profile.address|default:"Campus Resident / Day Scholar" }}</span>
+                        </div>
+                    </div>
+                    {% elif faculty_profile %}
+                    <div class="row g-3">
+                        <div class="col-md-6">
+                            <label class="text-muted small d-block">Faculty Name</label>
+                            <span class="fw-bold text-dark">{{ faculty_profile.display_name }}</span>
+                        </div>
+                        <div class="col-md-6">
+                            <label class="text-muted small d-block">Employee ID</label>
+                            <span class="fw-bold text-primary">{{ faculty_profile.employee_id }}</span>
+                        </div>
+                        <div class="col-md-6">
+                            <label class="text-muted small d-block">Department</label>
+                            <span class="fw-bold text-dark">{{ faculty_profile.department.name }} ({{ faculty_profile.department.code }})</span>
+                        </div>
+                        <div class="col-md-6">
+                            <label class="text-muted small d-block">Designation</label>
+                            <span class="fw-bold text-dark">{{ faculty_profile.get_designation_display }}</span>
+                        </div>
+                        <div class="col-md-6">
+                            <label class="text-muted small d-block">Email Address</label>
+                            <span class="fw-bold text-dark">{{ user.email }}</span>
+                        </div>
+                        <div class="col-md-6">
+                            <label class="text-muted small d-block">Qualification</label>
+                            <span class="fw-bold text-dark">{{ faculty_profile.qualification }}</span>
+                        </div>
+                        <div class="col-12">
+                            <label class="text-muted small d-block">Specialization</label>
+                            <span class="fw-bold text-dark">{{ faculty_profile.specialization|default:"General" }}</span>
+                        </div>
+                    </div>
+                    {% endif %}
+                </div>
+            </div>
+            {% endif %}
+        </div>
+    </div>
+</div>
+{% endblock %}

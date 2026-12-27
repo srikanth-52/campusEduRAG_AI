@@ -1,0 +1,467 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}Sign In | Student Portal using RAG{% endblock %}
+
+{% block extra_css %}
+<style>
+    /* Full-screen animated student-friendly backdrop */
+    .login-stage {
+        position: relative;
+        min-height: 100vh;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        padding: 2rem 1rem;
+        overflow: hidden;
+        background: linear-gradient(-45deg, #0f172a, #1e3a8a, #312e81, #0f766e);
+        background-size: 350% 350%;
+        animation: gradientShift 16s ease infinite;
+    }
+
+    @keyframes gradientShift {
+        0%   { background-position: 0% 50%; }
+        50%  { background-position: 100% 50%; }
+        100% { background-position: 0% 50%; }
+    }
+
+    /* Soft ambient glowing orbs */
+    .bg-orb {
+        position: absolute;
+        border-radius: 50%;
+        filter: blur(70px);
+        opacity: 0.45;
+        pointer-events: none;
+        animation: orbDrift 18s ease-in-out infinite alternate;
+    }
+    .bg-orb-1 {
+        width: 340px; height: 340px;
+        background: #38bdf8;
+        top: -90px; left: -80px;
+    }
+    .bg-orb-2 {
+        width: 380px; height: 380px;
+        background: #818cf8;
+        bottom: -120px; right: -90px;
+        animation-duration: 22s;
+        animation-direction: alternate-reverse;
+    }
+    .bg-orb-3 {
+        width: 240px; height: 240px;
+        background: #2dd4bf;
+        top: 55%; left: 10%;
+        opacity: 0.25;
+        animation-duration: 20s;
+    }
+
+    @keyframes orbDrift {
+        0%   { transform: translate(0, 0) scale(1); }
+        100% { transform: translate(45px, -35px) scale(1.12); }
+    }
+
+    /* Floating subtle campus icons */
+    .floating-icon {
+        position: absolute;
+        color: rgba(255, 255, 255, 0.12);
+        pointer-events: none;
+        animation: floatSlow 9s ease-in-out infinite;
+    }
+    .fi-1 { top: 12%; left: 8%;   font-size: 2.6rem; animation-delay: 0s; }
+    .fi-2 { top: 20%; right: 10%; font-size: 2.2rem; animation-delay: 1.5s; }
+    .fi-3 { bottom: 18%; left: 14%; font-size: 2.4rem; animation-delay: 3s; }
+    .fi-4 { bottom: 14%; right: 12%; font-size: 2.8rem; animation-delay: 2s; }
+    .fi-5 { top: 52%; right: 6%;  font-size: 2rem;   animation-delay: 4s; }
+    .fi-6 { top: 44%; left: 5%;   font-size: 1.9rem; animation-delay: 2.6s; }
+
+    @keyframes floatSlow {
+        0%, 100% { transform: translateY(0) rotate(-4deg); }
+        50%      { transform: translateY(-18px) rotate(6deg); }
+    }
+
+    /* Login card entrance + glass depth */
+    .login-card-wrap {
+        position: relative;
+        z-index: 2;
+        width: 100%;
+        max-width: 460px;
+        animation: cardSlideUp 0.7s cubic-bezier(0.22, 1, 0.36, 1) both;
+    }
+
+    @keyframes cardSlideUp {
+        from {
+            opacity: 0;
+            transform: translateY(28px) scale(0.97);
+        }
+        to {
+            opacity: 1;
+            transform: translateY(0) scale(1);
+        }
+    }
+
+    .login-card {
+        border: 1px solid rgba(255, 255, 255, 0.25);
+        box-shadow: 0 25px 60px rgba(15, 23, 42, 0.45);
+        backdrop-filter: blur(14px);
+        background: rgba(255, 255, 255, 0.96);
+        transition: transform 0.3s ease, box-shadow 0.3s ease;
+    }
+
+    .login-card.shake-error {
+        animation: errorShake 0.45s cubic-bezier(0.36, 0.07, 0.19, 0.97) both;
+    }
+
+    @keyframes errorShake {
+        10%, 90% { transform: translateX(-3px); }
+        20%, 80% { transform: translateX(5px); }
+        30%, 50%, 70% { transform: translateX(-7px); }
+        40%, 60% { transform: translateX(7px); }
+    }
+
+    /* Role-reactive banner */
+    .login-banner {
+        background: linear-gradient(135deg, #0f172a 0%, #1d4ed8 100%);
+        transition: background 0.5s ease;
+        position: relative;
+        overflow: hidden;
+    }
+    .login-banner.role-faculty {
+        background: linear-gradient(135deg, #064e3b 0%, #0f766e 100%);
+    }
+    .login-banner.role-admin {
+        background: linear-gradient(135deg, #0f172a 0%, #334155 100%);
+    }
+    .login-banner::after {
+        content: "";
+        position: absolute;
+        inset: 0;
+        background: radial-gradient(circle at 20% 20%, rgba(255, 255, 255, 0.18), transparent 55%);
+        pointer-events: none;
+    }
+
+    /* Floating emblem with soft pulse ring */
+    .brand-emblem {
+        width: 64px;
+        height: 64px;
+        position: relative;
+        animation: emblemFloat 3.6s ease-in-out infinite;
+    }
+    .brand-emblem::before {
+        content: "";
+        position: absolute;
+        inset: -6px;
+        border-radius: 50%;
+        border: 2px solid rgba(255, 255, 255, 0.45);
+        animation: pulseRing 2.6s ease-out infinite;
+    }
+
+    @keyframes emblemFloat {
+        0%, 100% { transform: translateY(0); }
+        50%      { transform: translateY(-6px); }
+    }
+    @keyframes pulseRing {
+        0%   { transform: scale(0.95); opacity: 0.75; }
+        100% { transform: scale(1.28); opacity: 0; }
+    }
+
+    /* Role tabs micro-interaction */
+    .role-tab-btn {
+        transition: transform 0.2s ease, box-shadow 0.25s ease, background-color 0.25s ease, color 0.25s ease;
+    }
+    .role-tab-btn:hover {
+        transform: translateY(-2px);
+    }
+    .role-tab-btn.active {
+        box-shadow: 0 6px 16px rgba(37, 99, 235, 0.35);
+    }
+
+    /* Hint swap fade */
+    .hint-swap {
+        animation: hintFade 0.35s ease;
+    }
+    @keyframes hintFade {
+        from { opacity: 0; transform: translateY(4px); }
+        to   { opacity: 1; transform: translateY(0); }
+    }
+
+    /* Staggered form entrance */
+    .stagger-item {
+        opacity: 0;
+        animation: fadeInUp 0.55s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+    }
+    .stagger-1 { animation-delay: 0.15s; }
+    .stagger-2 { animation-delay: 0.24s; }
+    .stagger-3 { animation-delay: 0.33s; }
+    .stagger-4 { animation-delay: 0.42s; }
+    .stagger-5 { animation-delay: 0.50s; }
+
+    @keyframes fadeInUp {
+        from { opacity: 0; transform: translateY(14px); }
+        to   { opacity: 1; transform: translateY(0); }
+    }
+
+    /* Input focus glow */
+    .login-input-group {
+        border-radius: 0.75rem;
+        transition: box-shadow 0.25s ease, transform 0.2s ease;
+    }
+    .login-input-group:focus-within {
+        box-shadow: 0 0 0 4px rgba(37, 99, 235, 0.18);
+        transform: translateY(-1px);
+    }
+    .login-input-group .input-group-text,
+    .login-input-group .form-control {
+        border-color: #dbe2ea;
+    }
+    .login-input-group:focus-within .input-group-text,
+    .login-input-group:focus-within .form-control {
+        border-color: #2563eb;
+    }
+    .login-input-group .form-control:focus {
+        box-shadow: none;
+    }
+
+    /* Password eye toggle */
+    .pwd-toggle-btn {
+        background: #f8fafc;
+        border: 1px solid #dbe2ea;
+        border-left: 0;
+        color: #64748b;
+        cursor: pointer;
+        transition: color 0.2s ease, background-color 0.2s ease;
+    }
+    .pwd-toggle-btn:hover {
+        color: #2563eb;
+        background: #eff6ff;
+    }
+
+    /* Animated shine submit button */
+    .btn-login-animated {
+        position: relative;
+        overflow: hidden;
+        background: linear-gradient(135deg, #2563eb 0%, #4f46e5 100%);
+        border: none;
+        transition: transform 0.25s ease, box-shadow 0.25s ease;
+    }
+    .btn-login-animated::before {
+        content: "";
+        position: absolute;
+        top: 0;
+        left: -100%;
+        width: 60%;
+        height: 100%;
+        background: linear-gradient(120deg, transparent, rgba(255, 255, 255, 0.35), transparent);
+        transition: left 0.65s ease;
+    }
+    .btn-login-animated:hover {
+        transform: translateY(-2px);
+        box-shadow: 0 12px 24px rgba(37, 99, 235, 0.38);
+    }
+    .btn-login-animated:hover::before {
+        left: 140%;
+    }
+    .btn-login-animated:active {
+        transform: translateY(0);
+    }
+
+    /* Respect reduced-motion preferences */
+    @media (prefers-reduced-motion: reduce) {
+        .login-stage, .bg-orb, .floating-icon, .login-card-wrap,
+        .login-card.shake-error, .brand-emblem, .brand-emblem::before,
+        .stagger-item, .hint-swap {
+            animation: none !important;
+            opacity: 1 !important;
+            transform: none !important;
+        }
+        .btn-login-animated::before { display: none; }
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="login-stage">
+    <!-- Ambient Glowing Orbs -->
+    <div class="bg-orb bg-orb-1"></div>
+    <div class="bg-orb bg-orb-2"></div>
+    <div class="bg-orb bg-orb-3"></div>
+
+    <!-- Floating Academic Icons -->
+    <i class="fas fa-book-open floating-icon fi-1"></i>
+    <i class="fas fa-atom floating-icon fi-2"></i>
+    <i class="fas fa-laptop-code floating-icon fi-3"></i>
+    <i class="fas fa-graduation-cap floating-icon fi-4"></i>
+    <i class="fas fa-lightbulb floating-icon fi-5"></i>
+    <i class="fas fa-flask floating-icon fi-6"></i>
+
+    <div class="login-card-wrap">
+        <!-- Login Card -->
+        <div class="card login-card rounded-4 overflow-hidden {% if form.non_field_errors or form.errors %}shake-error{% endif %}">
+            <!-- Header Banner -->
+            <div class="login-banner p-4 text-center text-white" id="login-banner">
+                <div class="brand-emblem rounded-circle bg-white text-primary d-inline-flex align-items-center justify-content-center shadow mb-3">
+                    <i class="fas fa-graduation-cap fs-2"></i>
+                </div>
+                <h4 class="fw-bold mb-1">Campus Student Portal</h4>
+                <p class="text-light small mb-0 opacity-75">RAG AI Academic &amp; Student Support Platform</p>
+            </div>
+
+            <!-- Role Selector Tabs -->
+            <div class="px-4 pt-3 pb-3 bg-light border-bottom stagger-item stagger-1">
+                <div class="row g-2 text-center" id="role-select-buttons">
+                    <div class="col-4">
+                        <button type="button" class="btn btn-sm w-100 rounded-pill role-tab-btn active btn-primary fw-semibold" data-role="student" id="tab-student">
+                            <i class="fas fa-user-graduate me-1"></i> Student
+                        </button>
+                    </div>
+                    <div class="col-4">
+                        <button type="button" class="btn btn-sm w-100 rounded-pill role-tab-btn btn-outline-secondary fw-semibold" data-role="faculty" id="tab-faculty">
+                            <i class="fas fa-chalkboard-user me-1"></i> Faculty
+                        </button>
+                    </div>
+                    <div class="col-4">
+                        <button type="button" class="btn btn-sm w-100 rounded-pill role-tab-btn btn-outline-secondary fw-semibold" data-role="admin" id="tab-admin">
+                            <i class="fas fa-shield-halved me-1"></i> Admin
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Form Body -->
+            <div class="p-4">
+                <div class="alert alert-info py-2 px-3 small border-0 rounded-3 mb-3 d-flex align-items-center gap-2 stagger-item stagger-2" id="role-hint-banner">
+                    <i class="fas fa-wand-magic-sparkles text-primary"></i>
+                    <span id="role-hint-text">Students can log in using their <strong>College Roll Number</strong> (e.g. <code>23CS001</code>).</span>
+                </div>
+
+                <form method="post" action="{% url 'accounts:login' %}" id="login-form">
+                    {% csrf_token %}
+
+                    {% if form.non_field_errors %}
+                    <div class="alert alert-danger py-2 px-3 small border-0 rounded-3 mb-3 d-flex align-items-center gap-2">
+                        <i class="fas fa-circle-exclamation"></i>
+                        <div>{% for error in form.non_field_errors %}{{ error }}{% endfor %}</div>
+                    </div>
+                    {% endif %}
+
+                    <div class="mb-3 stagger-item stagger-3">
+                        <label class="form-label small fw-bold text-dark" id="username-label">Roll Number / Username</label>
+                        <div class="input-group login-input-group">
+                            <span class="input-group-text bg-light border-end-0 text-muted"><i class="fas fa-id-card"></i></span>
+                            {{ form.username }}
+                        </div>
+                        {% if form.username.errors %}
+                        <div class="text-danger small mt-1">{{ form.username.errors.0 }}</div>
+                        {% endif %}
+                    </div>
+
+                    <div class="mb-4 stagger-item stagger-4">
+                        <label class="form-label small fw-bold text-dark">Password</label>
+                        <div class="input-group login-input-group">
+                            <span class="input-group-text bg-light border-end-0 text-muted"><i class="fas fa-lock"></i></span>
+                            {{ form.password }}
+                            <button type="button" class="input-group-text pwd-toggle-btn" id="toggle-password" title="Show/Hide password" aria-label="Toggle password visibility">
+                                <i class="fas fa-eye" id="toggle-password-icon"></i>
+                            </button>
+                        </div>
+                        {% if form.password.errors %}
+                        <div class="text-danger small mt-1">{{ form.password.errors.0 }}</div>
+                        {% endif %}
+                    </div>
+
+                    <div class="stagger-item stagger-5">
+                        <button type="submit" class="btn btn-primary btn-login-animated w-100 py-2 rounded-pill fw-bold shadow-sm" id="submit-btn">
+                            <span id="submit-btn-text"><i class="fas fa-right-to-bracket me-2"></i> Log In to Portal</span>
+                        </button>
+                    </div>
+                </form>
+            </div>
+
+            <div class="card-footer bg-light p-3 text-center border-0">
+                <small class="text-muted">Need technical help? Contact <a href="mailto:support@campus.edu" class="fw-semibold text-decoration-none">campus.helpdesk@campus.edu</a></small>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    const roleButtons = document.querySelectorAll('.role-tab-btn');
+    const roleHintBanner = document.getElementById('role-hint-banner');
+    const roleHintText = document.getElementById('role-hint-text');
+    const usernameLabel = document.getElementById('username-label');
+    const userInput = document.getElementById('login-username');
+    const passInput = document.getElementById('login-password');
+    const loginBanner = document.getElementById('login-banner');
+    const togglePwdBtn = document.getElementById('toggle-password');
+    const togglePwdIcon = document.getElementById('toggle-password-icon');
+    const loginForm = document.getElementById('login-form');
+    const submitBtn = document.getElementById('submit-btn');
+    const submitBtnText = document.getElementById('submit-btn-text');
+
+    // Role switcher tabs with smooth banner & hint animations
+    roleButtons.forEach(btn => {
+        btn.addEventListener('click', function() {
+            roleButtons.forEach(b => {
+                b.classList.remove('btn-primary', 'active');
+                b.classList.add('btn-outline-secondary');
+            });
+            this.classList.remove('btn-outline-secondary');
+            this.classList.add('btn-primary', 'active');
+
+            const role = this.dataset.role;
+            loginBanner.classList.remove('role-faculty', 'role-admin');
+
+            if (role === 'student') {
+                roleHintText.innerHTML = 'Students can log in using their <strong>College Roll Number</strong> (e.g. <code>23CS001</code>).';
+                usernameLabel.textContent = 'Roll Number / Username';
+                if (userInput) userInput.placeholder = 'e.g. 23CS001';
+            } else if (role === 'faculty') {
+                loginBanner.classList.add('role-faculty');
+                roleHintText.innerHTML = 'Faculty / HOD can log in using their assigned <strong>Faculty Username</strong> or Email.';
+                usernameLabel.textContent = 'Faculty Username / Email';
+                if (userInput) userInput.placeholder = 'e.g. prof_john';
+            } else {
+                loginBanner.classList.add('role-admin');
+                roleHintText.innerHTML = 'System Administrators can log in using their <strong>Admin Credentials</strong>.';
+                usernameLabel.textContent = 'Admin Username';
+                if (userInput) userInput.placeholder = 'e.g. admin';
+            }
+
+            // Re-trigger subtle fade animation on hint banner
+            if (roleHintBanner) {
+                roleHintBanner.classList.remove('hint-swap');
+                void roleHintBanner.offsetWidth;
+                roleHintBanner.classList.add('hint-swap');
+            }
+        });
+    });
+
+    // Show / Hide password toggle
+    if (togglePwdBtn && passInput && togglePwdIcon) {
+        togglePwdBtn.addEventListener('click', function() {
+            const isHidden = passInput.type === 'password';
+            passInput.type = isHidden ? 'text' : 'password';
+            togglePwdIcon.classList.toggle('fa-eye', !isHidden);
+            togglePwdIcon.classList.toggle('fa-eye-slash', isHidden);
+        });
+    }
+
+    // Loading state animation on form submit
+    if (loginForm && submitBtn && submitBtnText) {
+        loginForm.addEventListener('submit', function() {
+            submitBtn.disabled = true;
+            submitBtnText.innerHTML = '<span class="spinner-border spinner-border-sm me-2" role="status" aria-hidden="true"></span> Signing in...';
+        });
+    }
+
+    // Handle initial role from URL query param
+    const urlParams = new URLSearchParams(window.location.search);
+    const roleParam = urlParams.get('role');
+    if (roleParam) {
+        const targetTab = document.getElementById(`tab-${roleParam}`);
+        if (targetTab) targetTab.click();
+    }
+});
+</script>
+{% endblock %}

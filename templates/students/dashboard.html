@@ -1,0 +1,168 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}Student Dashboard | CampusEdu{% endblock %}
+{% block page_heading %}Student Portal{% endblock %}
+
+{% block content %}
+<div class="container-fluid">
+    <!-- Student Welcome Banner -->
+    <div class="card text-white rounded-4 border-0 p-4 mb-4 shadow" style="background: linear-gradient(135deg, #1e3a8a 0%, #2563eb 100%);">
+        <div class="row align-items-center g-3">
+            <div class="col-lg-8">
+                <div class="d-flex align-items-center gap-3">
+                    <div class="rounded-circle bg-white text-primary d-flex align-items-center justify-content-center fw-bold fs-4 flex-shrink-0" style="width: 56px; height: 56px;">
+                        {{ student.user.first_name|default:student.user.username|make_list|first|upper }}
+                    </div>
+                    <div>
+                        <h4 class="fw-bold mb-0 text-white">Welcome, {{ student.display_name }}!</h4>
+                        <div class="text-light small">
+                            Roll Number: <strong>{{ student.roll_number }}</strong> &bull; {{ student.department.name }} &bull; Sem {{ student.semester }} (Sec {{ student.section }})
+                        </div>
+                    </div>
+                </div>
+            </div>
+            <div class="col-lg-4">
+                <div class="d-flex flex-wrap gap-2 justify-content-lg-end">
+                    <a href="{% url 'chatbot:chat' %}" class="btn btn-warning rounded-pill px-4 fw-bold text-dark shadow-sm text-nowrap">
+                        <i class="fas fa-wand-magic-sparkles me-1"></i> Ask AI Chatbot
+                    </a>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Key Performance Cards Grid -->
+    <div class="row g-3 mb-4">
+        <!-- Attendance Metric Card -->
+        <div class="col-sm-6 col-xl-3">
+            <div class="stat-card h-100">
+                <div class="stat-icon-wrapper {% if overall_attendance < 75 %}stat-icon-amber{% else %}stat-icon-green{% endif %}">
+                    <i class="fas fa-calendar-check"></i>
+                </div>
+                <div class="stat-value {% if overall_attendance < 75 %}text-danger{% else %}text-success{% endif %}">
+                    {{ overall_attendance }}%
+                </div>
+                <div class="stat-label">Overall Attendance</div>
+                <div class="attendance-progress mt-2">
+                    <div class="attendance-progress-bar {% if overall_attendance < 75 %}bg-danger{% else %}bg-success{% endif %}" style="width: {{ overall_attendance }}%;"></div>
+                </div>
+            </div>
+        </div>
+
+        <!-- CGPA Metric Card -->
+        <div class="col-sm-6 col-xl-3">
+            <div class="stat-card h-100">
+                <div class="stat-icon-wrapper stat-icon-blue">
+                    <i class="fas fa-award"></i>
+                </div>
+                <div class="stat-value text-primary">{{ student.cgpa }}</div>
+                <div class="stat-label">Cumulative GPA (CGPA)</div>
+                <small class="text-muted" style="font-size: 0.75rem;">Scale of 10.0</small>
+            </div>
+        </div>
+
+        <!-- Active Subjects -->
+        <div class="col-sm-6 col-xl-3">
+            <div class="stat-card h-100">
+                <div class="stat-icon-wrapper stat-icon-purple">
+                    <i class="fas fa-book-bookmark"></i>
+                </div>
+                <div class="stat-value">{{ subjects.count }}</div>
+                <div class="stat-label">Registered Subjects (Sem {{ student.semester }})</div>
+            </div>
+        </div>
+
+        <!-- Campus Documents -->
+        <div class="col-sm-6 col-xl-3">
+            <div class="stat-card h-100">
+                <div class="stat-icon-wrapper stat-icon-teal">
+                    <i class="fas fa-file-lines"></i>
+                </div>
+                <div class="stat-value">{{ materials_count }}</div>
+                <div class="stat-label">Study Materials & Notes</div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Attendance Shortage Alert if < 75% -->
+    {% if overall_attendance < 75 %}
+    <div class="alert alert-danger shadow-sm border-0 rounded-4 p-3 mb-4 d-flex align-items-center gap-3">
+        <i class="fas fa-triangle-exclamation fs-3 text-danger"></i>
+        <div>
+            <div class="fw-bold">Attendance Shortage Warning (&lt; 75%)</div>
+            <div class="small">Your current attendance is <strong>{{ overall_attendance }}%</strong>. A minimum of 75% aggregate is required to appear in final semester examinations as per College Academic Regulations.</div>
+        </div>
+    </div>
+    {% endif %}
+
+    <div class="row g-4">
+        <!-- Today's Class Timetable -->
+        <div class="col-lg-7">
+            <div class="card-custom h-100">
+                <div class="card-custom-header">
+                    <h6 class="card-custom-title"><i class="fas fa-clock text-primary"></i> Today's Class Schedule</h6>
+                    <a href="{% url 'students:timetable' %}" class="btn btn-sm btn-link text-decoration-none text-nowrap">Full Week</a>
+                </div>
+                <div class="card-custom-body p-0">
+                    <div class="table-responsive">
+                        <table class="table-custom">
+                            <thead>
+                                <tr>
+                                    <th>Time</th>
+                                    <th>Subject Code & Name</th>
+                                    <th>Room</th>
+                                    <th>Faculty</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {% for cl in today_classes %}
+                                <tr>
+                                    <td><strong>{{ cl.start_time|time:"H:i" }} - {{ cl.end_time|time:"H:i" }}</strong></td>
+                                    <td>
+                                        <div class="fw-bold text-dark">{{ cl.subject.name }}</div>
+                                        <small class="text-muted">{{ cl.subject.code }}</small>
+                                    </td>
+                                    <td><span class="badge bg-primary-subtle text-primary">{{ cl.room_number }}</span></td>
+                                    <td><small class="text-secondary">{{ cl.faculty.display_name|default:"TBA" }}</small></td>
+                                </tr>
+                                {% empty %}
+                                <tr>
+                                    <td colspan="4" class="text-center py-4 text-muted">No classes scheduled for today. Enjoy your day!</td>
+                                </tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Recent Campus Notices -->
+        <div class="col-lg-5">
+            <div class="card-custom h-100">
+                <div class="card-custom-header">
+                    <h6 class="card-custom-title"><i class="fas fa-bullhorn text-warning"></i> Campus Announcements</h6>
+                    <a href="{% url 'notices:list' %}" class="btn btn-sm btn-link text-decoration-none text-nowrap">All Notices</a>
+                </div>
+                <div class="card-custom-body p-3">
+                    {% for ntc in recent_notices %}
+                    <div class="p-3 mb-2 rounded-3 bg-light border {% if ntc.is_pinned %}border-warning border-2{% endif %}">
+                        <div class="d-flex justify-content-between align-items-center mb-1">
+                            <span class="badge bg-primary-subtle text-primary" style="font-size: 0.7rem;">{{ ntc.get_category_display }}</span>
+                            <small class="text-muted" style="font-size: 0.75rem;">{{ ntc.created_at|date:"M d" }}</small>
+                        </div>
+                        <h6 class="fw-bold text-dark small mb-1">{{ ntc.title }}</h6>
+                        <p class="text-secondary small mb-0" style="display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden;">
+                            {{ ntc.content }}
+                        </p>
+                    </div>
+                    {% empty %}
+                    <p class="text-muted text-center py-4">No active notices.</p>
+                    {% endfor %}
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

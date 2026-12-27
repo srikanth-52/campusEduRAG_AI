@@ -1,0 +1,213 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}Official Examination Results | Student Portal{% endblock %}
+{% block page_heading %}Official Academic Results{% endblock %}
+
+{% block content %}
+<div class="container-fluid">
+    <!-- Action Header & Exam Filter -->
+    <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-4">
+        <div>
+            <h5 class="fw-bold text-dark mb-1 d-flex align-items-center gap-2">
+                <i class="fas fa-graduation-cap text-primary"></i> Semester Results & Grade Cards
+            </h5>
+            <p class="text-muted small mb-0">Official academic transcripts and letter grades declared by College Examination Authority.</p>
+        </div>
+        <div class="d-flex gap-2">
+            {% if active_result %}
+            <button onclick="window.print()" class="btn btn-outline-primary rounded-pill px-3 shadow-sm btn-sm">
+                <i class="fas fa-print me-1"></i> Print / Download Marksheet
+            </button>
+            {% endif %}
+            <a href="{% url 'students:marks' %}" class="btn btn-light rounded-pill px-3 shadow-sm btn-sm border">
+                <i class="fas fa-chart-column me-1 text-muted"></i> Internal Analytics
+            </a>
+        </div>
+    </div>
+
+    <!-- Exam Selector Tabs -->
+    {% if published_exams %}
+    <div class="card-custom mb-4 p-2 shadow-sm border-0 bg-white">
+        <ul class="nav nav-pills gap-2">
+            {% for ex in published_exams %}
+            <li class="nav-item">
+                <a class="nav-link rounded-pill px-3 py-2 fw-bold small {% if selected_exam.id == ex.id %}active{% else %}text-muted{% endif %}" href="?exam={{ ex.id }}">
+                    <i class="fas fa-award me-1"></i> {{ ex.name }} (Sem {{ ex.semester }})
+                </a>
+            </li>
+            {% endfor %}
+        </ul>
+    </div>
+    {% endif %}
+
+    {% if active_result %}
+    <!-- OFFICIAL MARKSHEET / GRADE CARD -->
+    <div class="card-custom shadow-sm border-0 mb-4 bg-white" id="printable-grade-card">
+        <!-- Grade Card Header (Institutional Branding) -->
+        <div class="p-4 border-bottom bg-light rounded-top">
+            <div class="row align-items-center">
+                <div class="col-md-2 text-center text-md-start mb-3 mb-md-0">
+                    <div class="rounded-circle bg-primary text-white d-inline-flex align-items-center justify-content-center shadow" style="width: 68px; height: 68px; font-size: 1.6rem;">
+                        <i class="fas fa-building-columns"></i>
+                    </div>
+                </div>
+                <div class="col-md-7 text-center text-md-start">
+                    <h5 class="fw-bold text-dark mb-0 text-uppercase tracking-wide">CAMPUS INSTITUTE OF TECHNOLOGY & SCIENCE</h5>
+                    <div class="small text-muted mb-1">Approved by AICTE, Affiliated to State Technological University &bull; NAAC 'A+' Accredited</div>
+                    <span class="badge bg-primary px-3 py-1 text-uppercase fw-bold" style="letter-spacing: 0.5px;">
+                        OFFICIAL SEMESTER GRADE REPORT (TRANSCRIPT)
+                    </span>
+                </div>
+                <div class="col-md-3 text-center text-md-end mt-2 mt-md-0">
+                    <div class="badge bg-success-subtle text-success border border-success-subtle p-2 px-3 rounded-3 text-start">
+                        <div class="small fw-bold"><i class="fas fa-certificate me-1"></i> Result: {{ active_result.result_status }}</div>
+                        <div style="font-size: 0.72rem;" class="text-muted">Declared: {{ active_result.exam.declared_at|date:"M d, Y"|default:"Published" }}</div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Student Metadata Sub-box -->
+            <div class="row g-2 mt-3 pt-3 border-top small">
+                <div class="col-sm-6 col-md-3">
+                    <div class="text-muted">Student Name:</div>
+                    <div class="fw-bold text-dark">{{ student.display_name }}</div>
+                </div>
+                <div class="col-sm-6 col-md-3">
+                    <div class="text-muted">Roll Number:</div>
+                    <div class="fw-bold text-primary">{{ student.roll_number }}</div>
+                </div>
+                <div class="col-sm-6 col-md-3">
+                    <div class="text-muted">Department / Branch:</div>
+                    <div class="fw-bold text-dark">{{ student.department.name }} ({{ student.department.code }})</div>
+                </div>
+                <div class="col-sm-6 col-md-3">
+                    <div class="text-muted">Academic Year & Sem:</div>
+                    <div class="fw-bold text-dark">{{ active_result.exam.academic_year }} &bull; Semester {{ active_result.exam.semester }}</div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Grade Report Subject Breakdown Table -->
+        <div class="card-custom-body p-0">
+            <div class="table-responsive">
+                <table class="table table-bordered table-hover align-middle mb-0 text-center">
+                    <thead class="table-light text-muted small text-uppercase">
+                        <tr>
+                            <th style="width: 50px;">#</th>
+                            <th style="width: 110px;">Subject Code</th>
+                            <th class="text-start">Course Title</th>
+                            <th style="width: 70px;">Type</th>
+                            <th style="width: 70px;">Credits</th>
+                            <th style="width: 80px;">Internal (30)</th>
+                            <th style="width: 80px;">External (70)</th>
+                            <th style="width: 90px;">Total (100)</th>
+                            <th style="width: 80px;">Grade</th>
+                            <th style="width: 80px;">Grade Point</th>
+                            <th style="width: 80px;">Status</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for m in active_result.marks_list %}
+                        <tr>
+                            <td class="text-muted small">{{ forloop.counter }}</td>
+                            <td><strong class="text-dark">{{ m.subject.code }}</strong></td>
+                            <td class="text-start">
+                                <div class="text-dark fw-bold">{{ m.subject.name }}</div>
+                            </td>
+                            <td>
+                                <span class="badge bg-light text-dark border small" style="font-size: 0.7rem;">
+                                    {{ m.subject.subject_type|default:"THEORY" }}
+                                </span>
+                            </td>
+                            <td class="fw-bold text-dark">{{ m.subject.credits }}</td>
+                            <td class="text-muted">{{ m.internal_marks|floatformat:1 }}</td>
+                            <td class="text-muted">{{ m.external_marks|floatformat:1 }}</td>
+                            <td class="fw-bold text-dark">{{ m.total_marks|floatformat:1 }}</td>
+                            <td>
+                                <span class="badge {% if m.grade in 'O,A+,A' %}bg-success{% elif m.grade in 'B+,B' %}bg-primary{% elif m.grade == 'C' %}bg-warning text-dark{% else %}bg-danger{% endif %} px-2 py-1">
+                                    {{ m.grade }}
+                                </span>
+                            </td>
+                            <td class="fw-bold text-dark">{{ m.grade_point|floatformat:1 }}</td>
+                            <td>
+                                {% if m.is_passed %}
+                                    <span class="badge bg-success-subtle text-success small"><i class="fas fa-check me-1"></i> PASS</span>
+                                {% else %}
+                                    <span class="badge bg-danger-subtle text-danger small"><i class="fas fa-times me-1"></i> FAIL</span>
+                                {% endif %}
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+
+        <!-- Grade Card Summary Footer -->
+        <div class="p-4 bg-light rounded-bottom border-top">
+            <div class="row align-items-center g-3">
+                <div class="col-md-7">
+                    <div class="d-flex flex-wrap gap-3 align-items-center">
+                        <div class="p-2 px-3 bg-white rounded-3 border shadow-sm text-center">
+                            <small class="text-muted d-block">Credits Registered</small>
+                            <strong class="text-dark fs-6">{{ active_result.total_credits }}</strong>
+                        </div>
+                        <div class="p-2 px-3 bg-white rounded-3 border shadow-sm text-center">
+                            <small class="text-muted d-block">Credits Earned</small>
+                            <strong class="text-success fs-6">{{ active_result.earned_credits }}</strong>
+                        </div>
+                        <div class="p-2 px-3 bg-white rounded-3 border border-primary shadow-sm text-center">
+                            <small class="text-primary fw-bold d-block">Semester SGPA</small>
+                            <strong class="text-primary fs-5">{{ active_result.sgpa }} / 10.0</strong>
+                        </div>
+                        <div class="p-2 px-3 bg-white rounded-3 border shadow-sm text-center">
+                            <small class="text-muted d-block">Cumulative CGPA</small>
+                            <strong class="text-dark fs-5">{{ student.cgpa|default:active_result.sgpa }}</strong>
+                        </div>
+                    </div>
+                    {% if active_result.exam.declaration_note %}
+                    <div class="small text-muted mt-2">
+                        <i class="fas fa-info-circle text-primary me-1"></i> {{ active_result.exam.declaration_note }}
+                    </div>
+                    {% endif %}
+                </div>
+
+                <div class="col-md-5 text-md-end">
+                    <div class="d-inline-block text-center border p-2 px-4 rounded bg-white shadow-sm">
+                        <div style="font-size: 0.72rem;" class="text-muted mb-3">DIGITALLY VERIFIED BY</div>
+                        <div class="fw-bold text-dark small text-uppercase">CONTROLLER OF EXAMINATIONS</div>
+                        <div class="badge bg-light text-muted border mt-1" style="font-size: 0.65rem;">REF: CIT-EXAM-{{ student.roll_number }}</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    {% else %}
+    <div class="card-custom p-5 text-center shadow-sm border-0 bg-white">
+        <i class="fas fa-graduation-cap fa-3x text-muted mb-3"></i>
+        <h5 class="fw-bold text-dark">No Official Results Declared Yet</h5>
+        <p class="text-muted small mb-0">Examination results are currently being evaluated and compiled by the administration. You will be notified once officially published.</p>
+    </div>
+    {% endif %}
+</div>
+
+<style>
+@media print {
+    body * {
+        visibility: hidden;
+    }
+    #printable-grade-card, #printable-grade-card * {
+        visibility: visible;
+    }
+    #printable-grade-card {
+        position: absolute;
+        left: 0;
+        top: 0;
+        width: 100%;
+        box-shadow: none !important;
+        border: 1px solid #ddd !important;
+    }
+}
+</style>
+{% endblock %}

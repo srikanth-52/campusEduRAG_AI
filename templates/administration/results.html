@@ -1,0 +1,480 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}Examination Results & Declaration | College Admin{% endblock %}
+{% block page_heading %}Official Results Declaration & Examination Branch Centre{% endblock %}
+
+{% block content %}
+<div class="container-fluid">
+    <!-- Header & Action -->
+    <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-4">
+        <div>
+            <h5 class="fw-bold text-dark mb-1 d-flex align-items-center gap-2">
+                <i class="fas fa-award text-primary"></i> Examination Branch & Results Verification Center
+            </h5>
+            <p class="text-muted small mb-0">Verify faculty mid & lab marks submissions, manage End-Semester exam results, and officially post grade cards to students.</p>
+        </div>
+        <div class="d-flex gap-2">
+            <a href="{% url 'administration:exam_branch_entry' %}" class="btn btn-outline-primary rounded-pill px-3 shadow-sm btn-sm">
+                <i class="fas fa-file-signature me-1"></i> Exam Branch Direct SEE Entry
+            </a>
+            <button class="btn btn-primary rounded-pill px-3 shadow-sm btn-sm" data-bs-toggle="modal" data-bs-target="#createExamModal">
+                <i class="fas fa-plus me-1"></i> Declare New Examination
+            </button>
+        </div>
+    </div>
+
+    <!-- Quick Stats Metric Cards for 5-Tier Lifecycle -->
+    <div class="row g-3 mb-4">
+        <div class="col-md-3">
+            <div class="card-custom p-3 bg-white border-0 shadow-sm d-flex align-items-center gap-3">
+                <div class="rounded-circle bg-warning-subtle text-warning d-flex align-items-center justify-content-center" style="width: 48px; height: 48px; font-size: 1.3rem;">
+                    <i class="fas fa-hourglass-half"></i>
+                </div>
+                <div>
+                    <div class="text-muted small">Pending Admin Approval</div>
+                    <h4 class="fw-bold text-dark mb-0">{{ pending_admin_count }}</h4>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="card-custom p-3 bg-white border-0 shadow-sm d-flex align-items-center gap-3">
+                <div class="rounded-circle bg-primary-subtle text-primary d-flex align-items-center justify-content-center" style="width: 48px; height: 48px; font-size: 1.3rem;">
+                    <i class="fas fa-building-columns"></i>
+                </div>
+                <div>
+                    <div class="text-muted small">Ready in Exam Branch</div>
+                    <h4 class="fw-bold text-dark mb-0">{{ exam_branch_ready_count }}</h4>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="card-custom p-3 bg-white border-0 shadow-sm d-flex align-items-center gap-3">
+                <div class="rounded-circle bg-success-subtle text-success d-flex align-items-center justify-content-center" style="width: 48px; height: 48px; font-size: 1.3rem;">
+                    <i class="fas fa-check-double"></i>
+                </div>
+                <div>
+                    <div class="text-muted small">Live Published Batches</div>
+                    <h4 class="fw-bold text-dark mb-0">{{ published_count }}</h4>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="card-custom p-3 bg-white border-0 shadow-sm d-flex align-items-center gap-3">
+                <div class="rounded-circle bg-danger-subtle text-danger d-flex align-items-center justify-content-center" style="width: 48px; height: 48px; font-size: 1.3rem;">
+                    <i class="fas fa-rotate-left"></i>
+                </div>
+                <div>
+                    <div class="text-muted small">Revision Required</div>
+                    <h4 class="fw-bold text-dark mb-0">{{ returned_count }}</h4>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Navigation Tabs for Results Management -->
+    <ul class="nav nav-pills mb-4 gap-2 bg-white p-2 rounded-4 shadow-sm border" id="resultsTabs" role="tablist">
+        <li class="nav-item" role="presentation">
+            <button class="nav-link active rounded-pill px-4 fw-bold" id="admin-approval-tab" data-bs-toggle="pill" data-bs-target="#admin-approval" type="button" role="tab">
+                <i class="fas fa-shield-check me-2"></i> Admin Result Approval Queue
+                {% if pending_admin_count > 0 %}
+                    <span class="badge bg-danger rounded-pill ms-2">{{ pending_admin_count }}</span>
+                {% endif %}
+            </button>
+        </li>
+        <li class="nav-item" role="presentation">
+            <button class="nav-link rounded-pill px-4 fw-bold" id="exam-branch-tab" data-bs-toggle="pill" data-bs-target="#exam-branch" type="button" role="tab">
+                <i class="fas fa-building-columns me-2"></i> Exam Branch Centre (SEE Entry)
+            </button>
+        </li>
+        <li class="nav-item" role="presentation">
+            <button class="nav-link rounded-pill px-4 fw-bold" id="exam-sessions-tab" data-bs-toggle="pill" data-bs-target="#exam-sessions" type="button" role="tab">
+                <i class="fas fa-list-check me-2"></i> Examination Sessions & Published Results
+            </button>
+        </li>
+    </ul>
+
+    <!-- Tab Content Area -->
+    <div class="tab-content" id="resultsTabsContent">
+        <!-- TAB 1: Admin Results Approval Queue -->
+        <div class="tab-pane fade show active" id="admin-approval" role="tabpanel">
+            <div class="card-custom shadow-sm border-0 mb-4 bg-white">
+                <div class="card-custom-header p-3 bg-light d-flex flex-wrap justify-content-between align-items-center gap-2">
+                    <div>
+                        <h6 class="card-custom-title mb-0 fw-bold">
+                            <i class="fas fa-tasks text-primary me-2"></i> Institutional Result Verification & Publishing Pipeline
+                        </h6>
+                        <small class="text-muted">Flow: <strong>Faculty &rarr; HOD &rarr; Exam Branch &rarr; Admin &rarr; Student</strong>. Approve & publish complete grade cards or return for revision.</small>
+                    </div>
+                    <div class="d-flex gap-2">
+                        <a href="?batch_status=" class="btn btn-sm {% if not selected_batch_status %}btn-dark{% else %}btn-outline-secondary{% endif %} rounded-pill px-3">All</a>
+                        <a href="?batch_status=SUBMITTED_TO_ADMIN" class="btn btn-sm {% if selected_batch_status == 'SUBMITTED_TO_ADMIN' %}btn-primary{% else %}btn-outline-primary{% endif %} rounded-pill px-3">
+                            Awaiting Admin ({{ pending_admin_count }})
+                        </a>
+                        <a href="?batch_status=APPROVED_BY_HOD" class="btn btn-sm {% if selected_batch_status == 'APPROVED_BY_HOD' %}btn-info text-white{% else %}btn-outline-info{% endif %} rounded-pill px-3">
+                            HOD Approved ({{ exam_branch_ready_count }})
+                        </a>
+                        <a href="?batch_status=APPROVED_AND_PUBLISHED" class="btn btn-sm {% if selected_batch_status == 'APPROVED_AND_PUBLISHED' %}btn-success{% else %}btn-outline-success{% endif %} rounded-pill px-3">
+                            Published ({{ published_count }})
+                        </a>
+                    </div>
+                </div>
+
+                <div class="card-custom-body p-0">
+                    <div class="table-responsive">
+                        <table class="table table-hover align-middle mb-0">
+                            <thead class="table-light text-muted small text-uppercase">
+                                <tr>
+                                    <th>Subject & Code</th>
+                                    <th>Examination</th>
+                                    <th>Faculty Member</th>
+                                    <th>Department</th>
+                                    <th class="text-center">Lifecycle Stage</th>
+                                    <th>HOD Approval</th>
+                                    <th>Admin Approval</th>
+                                    <th class="text-end pe-3">Actions</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {% for b in batches %}
+                                <tr>
+                                    <td>
+                                        <strong class="text-dark">{{ b.subject.code }}</strong>
+                                        <div class="small text-muted text-truncate" style="max-width: 220px;">{{ b.subject.name }}</div>
+                                    </td>
+                                    <td>
+                                        <span class="badge bg-light text-dark border small">{{ b.exam.name }}</span>
+                                        <div class="small text-muted">Sem {{ b.exam.semester }} ({{ b.exam.academic_year }})</div>
+                                    </td>
+                                    <td>
+                                        <div class="fw-bold text-dark">{{ b.faculty.display_name }}</div>
+                                        <small class="text-muted">{{ b.faculty.employee_id }}</small>
+                                    </td>
+                                    <td>
+                                        <span class="badge bg-secondary-subtle text-secondary small">{{ b.subject.department.code }}</span>
+                                    </td>
+                                    <td class="text-center">
+                                        {% if b.status == 'APPROVED_AND_PUBLISHED' or b.status == 'VERIFIED_AND_POSTED' %}
+                                            <span class="badge bg-success-subtle text-success px-3 py-2 rounded-pill">
+                                                <i class="fas fa-check-circle me-1"></i> Published Live
+                                            </span>
+                                        {% elif b.status == 'SUBMITTED_TO_ADMIN' or b.status == 'SUBMITTED' %}
+                                            <span class="badge bg-warning-subtle text-warning px-3 py-2 rounded-pill">
+                                                <i class="fas fa-clock me-1"></i> Awaiting Admin Approval
+                                            </span>
+                                        {% elif b.status == 'APPROVED_BY_HOD' %}
+                                            <span class="badge bg-primary-subtle text-primary px-3 py-2 rounded-pill">
+                                                <i class="fas fa-building-columns me-1"></i> In Exam Branch
+                                            </span>
+                                        {% elif b.status == 'SUBMITTED_TO_HOD' %}
+                                            <span class="badge bg-info-subtle text-info px-3 py-2 rounded-pill">
+                                                <i class="fas fa-user-clock me-1"></i> In HOD Review
+                                            </span>
+                                        {% elif b.status == 'RETURNED_BY_ADMIN' or b.status == 'RETURNED_BY_HOD' or b.status == 'RETURNED' %}
+                                            <span class="badge bg-danger-subtle text-danger px-3 py-2 rounded-pill">
+                                                <i class="fas fa-rotate-left me-1"></i> Returned
+                                            </span>
+                                        {% else %}
+                                            <span class="badge bg-secondary-subtle text-secondary px-3 py-2 rounded-pill">
+                                                <i class="fas fa-pencil me-1"></i> Draft
+                                            </span>
+                                        {% endif %}
+                                    </td>
+                                    <td>
+                                        {% if b.hod_reviewer %}
+                                            <div class="small fw-bold text-success"><i class="fas fa-check-circle me-1"></i> {{ b.hod_reviewer.display_name }}</div>
+                                            <small class="text-muted">{{ b.hod_reviewed_at|date:"M d, H:i" }}</small>
+                                        {% else %}
+                                            <span class="text-muted small">Pending HOD</span>
+                                        {% endif %}
+                                    </td>
+                                    <td>
+                                        {% if b.admin_approver %}
+                                            <div class="small fw-bold text-success">{{ b.admin_approver.display_name }}</div>
+                                            <small class="text-muted">{{ b.admin_approved_at|date:"M d, Y H:i" }}</small>
+                                        {% elif b.verified_by %}
+                                            <div class="small fw-bold text-success">{{ b.verified_by.display_name }}</div>
+                                            <small class="text-muted">{{ b.verified_at|date:"M d, Y H:i" }}</small>
+                                        {% else %}
+                                            <span class="text-muted small">-</span>
+                                        {% endif %}
+                                    </td>
+                                    <td class="text-end pe-3 text-nowrap">
+                                        <a href="{% url 'administration:review_batch' b.id %}" class="btn btn-sm btn-outline-primary rounded-pill px-3 me-1">
+                                            <i class="fas fa-clipboard-check me-1"></i> Review & Approve
+                                        </a>
+                                        {% if b.status == 'SUBMITTED_TO_ADMIN' or b.status == 'SUBMITTED' %}
+                                        <a href="{% url 'administration:quick_verify_batch' b.id %}" class="btn btn-sm btn-success rounded-pill px-3" onclick="return confirm('Officially approve and publish results for {{ b.subject.code }} live to students?');">
+                                            <i class="fas fa-bullhorn me-1"></i> Publish Live
+                                        </a>
+                                        {% endif %}
+                                    </td>
+                                </tr>
+                                {% empty %}
+                                <tr>
+                                    <td colspan="8" class="text-center py-5 text-muted">
+                                        <i class="fas fa-inbox fa-3x mb-3 text-secondary d-block"></i>
+                                        <h6>No result submissions matching this filter.</h6>
+                                    </td>
+                                </tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- TAB 2: Exam Branch Centre (End Semester Results) -->
+        <div class="tab-pane fade" id="exam-branch" role="tabpanel">
+            <div class="card-custom shadow-sm border-0 mb-4 bg-white p-4">
+                <div class="row align-items-center">
+                    <div class="col-md-8">
+                        <div class="d-flex align-items-center gap-3">
+                            <div class="rounded-circle bg-primary text-white d-flex align-items-center justify-content-center shadow" style="width: 54px; height: 54px; font-size: 1.5rem;">
+                                <i class="fas fa-building-columns"></i>
+                            </div>
+                            <div>
+                                <h5 class="fw-bold text-dark mb-1">Examination Branch Centre - Semester End Regular (SEE) Portal</h5>
+                                <p class="text-muted small mb-0">Directly enter, verify, and publish external Semester End Exam (SEE) results to students with automated SGPA and Grade Card calculation.</p>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="col-md-4 text-md-end mt-3 mt-md-0">
+                        <a href="{% url 'administration:exam_branch_entry' %}" class="btn btn-primary rounded-pill px-4 py-2 fw-bold shadow-sm">
+                            <i class="fas fa-pen-nib me-1"></i> Launch Subject-Wise SEE Entry
+                        </a>
+                    </div>
+                </div>
+            </div>
+
+            <!-- End-Semester Examinations Table -->
+            <div class="card-custom shadow-sm border-0 mb-4 bg-white">
+                <div class="card-custom-header p-3 bg-light d-flex justify-content-between align-items-center">
+                    <h6 class="card-custom-title mb-0 fw-bold text-dark">
+                        <i class="fas fa-graduation-cap text-primary me-2"></i> End-Semester Regular (SEE) Examination Sessions
+                    </h6>
+                    <span class="badge bg-primary-subtle text-primary rounded-pill">Exam Branch Managed</span>
+                </div>
+                <div class="card-custom-body p-0">
+                    <div class="table-responsive">
+                        <table class="table table-hover align-middle mb-0">
+                            <thead class="table-light text-muted small text-uppercase">
+                                <tr>
+                                    <th>Examination Session</th>
+                                    <th>Academic Year & Sem</th>
+                                    <th class="text-center">Students Graded</th>
+                                    <th class="text-center">Passed</th>
+                                    <th class="text-center">Pass Rate</th>
+                                    <th>Status</th>
+                                    <th class="text-end pe-3">Direct Marks Entry Actions</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {% for item in exam_telemetry %}
+                                {% with ex=item.exam %}
+                                {% if ex.exam_type == 'SEMESTER_END' or ex.exam_type == 'SUPPLEMENTARY' %}
+                                <tr>
+                                    <td>
+                                        <strong class="text-dark">{{ ex.name }}</strong>
+                                        <div class="small text-muted">{{ ex.declaration_note|default:"Official Regular SEE Examination" }}</div>
+                                    </td>
+                                    <td>
+                                        <span class="badge bg-secondary-subtle text-secondary">Sem {{ ex.semester }}</span>
+                                        <small class="text-muted ms-1">{{ ex.academic_year }}</small>
+                                    </td>
+                                    <td class="text-center fw-bold text-dark">{{ item.total_students }}</td>
+                                    <td class="text-center fw-bold text-success">{{ item.passed_students }}</td>
+                                    <td class="text-center">
+                                        <div class="d-inline-flex align-items-center gap-1">
+                                            <div class="progress" style="width: 50px; height: 6px;">
+                                                <div class="progress-bar {% if item.pass_rate >= 75 %}bg-success{% elif item.pass_rate >= 50 %}bg-primary{% else %}bg-danger{% endif %}" style="width: {{ item.pass_rate }}%;"></div>
+                                            </div>
+                                            <span class="small fw-bold">{{ item.pass_rate }}%</span>
+                                        </div>
+                                    </td>
+                                    <td>
+                                        {% if ex.is_published %}
+                                            <span class="badge bg-success-subtle text-success rounded-pill px-3 py-1">
+                                                <i class="fas fa-check-circle me-1"></i> Declared Live
+                                            </span>
+                                        {% else %}
+                                            <span class="badge bg-secondary-subtle text-secondary rounded-pill px-3 py-1">
+                                                <i class="fas fa-eye-slash me-1"></i> Draft
+                                            </span>
+                                        {% endif %}
+                                    </td>
+                                    <td class="text-end pe-3 text-nowrap">
+                                        <a href="{% url 'administration:exam_branch_entry' %}?exam={{ ex.id }}" class="btn btn-sm btn-primary rounded-pill px-3 me-1 shadow-sm">
+                                            <i class="fas fa-pen-to-square me-1"></i> Enter Subject Marks
+                                        </a>
+                                        <a href="{% url 'administration:admin_exam_marks' ex.id %}" class="btn btn-sm btn-outline-primary rounded-pill px-3 me-1">
+                                            <i class="fas fa-table-list me-1"></i> View / Edit Roster ({{ item.total_marks_records }})
+                                        </a>
+                                    </td>
+                                </tr>
+                                {% endif %}
+                                {% endwith %}
+                                {% empty %}
+                                <tr>
+                                    <td colspan="7" class="text-center py-4 text-muted">No End-Semester examinations configured.</td>
+                                </tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- TAB 3: Academic Examinations & Declaration Status -->
+        <div class="tab-pane fade" id="exam-sessions" role="tabpanel">
+            <div class="card-custom shadow-sm border-0 mb-4 bg-white">
+                <div class="card-custom-header p-3 bg-light d-flex justify-content-between align-items-center">
+                    <h6 class="card-custom-title mb-0 fw-bold">
+                        <i class="fas fa-list text-primary me-2"></i> Academic Examinations & Declaration Telemetry
+                    </h6>
+                    <span class="badge bg-primary-subtle text-primary rounded-pill">{{ exam_telemetry|length }} examination sessions</span>
+                </div>
+
+                <div class="card-custom-body p-0">
+                    <div class="table-responsive">
+                        <table class="table table-hover align-middle mb-0">
+                            <thead class="table-light text-muted small text-uppercase">
+                                <tr>
+                                    <th>Examination Title</th>
+                                    <th>Exam Type</th>
+                                    <th>Semester & AY</th>
+                                    <th class="text-center">Students Graded</th>
+                                    <th class="text-center">Passed</th>
+                                    <th class="text-center">Pass Rate</th>
+                                    <th>Declaration Status</th>
+                                    <th class="text-end pe-3">Actions</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {% for item in exam_telemetry %}
+                                {% with ex=item.exam %}
+                                <tr>
+                                    <td>
+                                        <strong class="text-dark">{{ ex.name }}</strong>
+                                        {% if ex.declaration_note %}
+                                            <div class="small text-muted text-truncate" style="max-width: 280px;">{{ ex.declaration_note }}</div>
+                                        {% endif %}
+                                    </td>
+                                    <td>
+                                        <span class="badge bg-light text-dark border small">{{ ex.get_exam_type_display }}</span>
+                                    </td>
+                                    <td>
+                                        <span class="badge bg-secondary-subtle text-secondary small">Sem {{ ex.semester }}</span>
+                                        <small class="text-muted ms-1">{{ ex.academic_year }}</small>
+                                    </td>
+                                    <td class="text-center fw-bold text-dark">{{ item.total_students }}</td>
+                                    <td class="text-center fw-bold text-success">{{ item.passed_students }}</td>
+                                    <td class="text-center">
+                                        <div class="d-inline-flex align-items-center gap-1">
+                                            <div class="progress" style="width: 60px; height: 6px;">
+                                                <div class="progress-bar {% if item.pass_rate >= 75 %}bg-success{% elif item.pass_rate >= 50 %}bg-primary{% else %}bg-danger{% endif %}" style="width: {{ item.pass_rate }}%;"></div>
+                                            </div>
+                                            <span class="small fw-bold">{{ item.pass_rate }}%</span>
+                                        </div>
+                                    </td>
+                                    <td>
+                                        {% if ex.is_published %}
+                                            <span class="badge bg-success rounded-pill px-3 py-1">
+                                                <i class="fas fa-check-circle me-1"></i> Declared / Published
+                                            </span>
+                                            <div style="font-size: 0.7rem;" class="text-muted mt-1">{{ ex.declared_at|date:"M d, Y" }}</div>
+                                        {% else %}
+                                            <span class="badge bg-secondary rounded-pill px-3 py-1">
+                                                <i class="fas fa-eye-slash me-1"></i> Unpublished (Draft)
+                                            </span>
+                                        {% endif %}
+                                    </td>
+                                    <td class="text-end pe-3 text-nowrap">
+                                        <a href="{% url 'administration:admin_exam_marks' ex.id %}" class="btn btn-sm btn-outline-primary rounded-pill px-3 me-1">
+                                            <i class="fas fa-table-list me-1"></i> Student Marks ({{ item.total_marks_records }})
+                                        </a>
+                                        <a href="{% url 'administration:publish_exam_results' ex.id %}" class="btn btn-sm {% if ex.is_published %}btn-outline-warning text-dark{% else %}btn-success{% endif %} rounded-pill px-3" onclick="return confirm('Change result declaration status for {{ ex.name }}?');">
+                                            {% if ex.is_published %}
+                                                <i class="fas fa-ban me-1"></i> Unpublish
+                                            {% else %}
+                                                <i class="fas fa-bullhorn me-1"></i> Declare / Publish
+                                            {% endif %}
+                                        </a>
+                                    </td>
+                                </tr>
+                                {% endwith %}
+                                {% empty %}
+                                <tr>
+                                    <td colspan="8" class="text-center py-5 text-muted">
+                                        <i class="fas fa-award fa-3x mb-3 text-secondary d-block"></i>
+                                        <h6>No examinations recorded yet.</h6>
+                                    </td>
+                                </tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Create New Exam Modal -->
+<div class="modal fade" id="createExamModal" tabindex="-1" aria-labelledby="createExamModalLabel" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content rounded-4 border-0 shadow">
+            <div class="modal-header bg-light border-bottom p-3">
+                <h6 class="modal-title fw-bold text-dark" id="createExamModalLabel">
+                    <i class="fas fa-plus-circle text-primary me-2"></i> Declare New Examination
+                </h6>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <form method="post">
+                {% csrf_token %}
+                <input type="hidden" name="create_exam" value="1">
+                <div class="modal-body p-4">
+                    <div class="mb-3">
+                        <label class="form-label small fw-bold text-dark">Examination Title:</label>
+                        <input type="text" name="name" class="form-control" placeholder="e.g. Semester End Regular Examinations (SEE)" required>
+                    </div>
+
+                    <div class="row g-2 mb-3">
+                        <div class="col-md-6">
+                            <label class="form-label small fw-bold text-dark">Exam Type:</label>
+                            <select name="exam_type" class="form-select">
+                                {% for code, label in exam_type_choices %}
+                                <option value="{{ code }}">{{ label }}</option>
+                                {% endfor %}
+                            </select>
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label small fw-bold text-dark">Semester:</label>
+                            <input type="number" name="semester" class="form-control" min="1" max="8" value="3" required>
+                        </div>
+                    </div>
+
+                    <div class="mb-3">
+                        <label class="form-label small fw-bold text-dark">Academic Year:</label>
+                        <input type="text" name="academic_year" class="form-control" value="2024-2025" required>
+                    </div>
+
+                    <div class="mb-3">
+                        <label class="form-label small fw-bold text-dark">Official Declaration Circular / Note:</label>
+                        <input type="text" name="declaration_note" class="form-control" placeholder="e.g. Official Regular Results Declared by Examination Branch">
+                    </div>
+                </div>
+                <div class="modal-footer bg-light border-top p-3">
+                    <button type="button" class="btn btn-sm btn-secondary rounded-pill px-3" data-bs-dismiss="modal">Cancel</button>
+                    <button type="submit" class="btn btn-primary rounded-pill px-4 fw-bold shadow-sm">
+                        <i class="fas fa-check me-1"></i> Create & Declare Exam
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+{% endblock %}
+

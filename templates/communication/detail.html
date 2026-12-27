@@ -1,0 +1,194 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}{{ root_message.subject }} | Conversation Thread{% endblock %}
+{% block page_heading %}Communication Center{% endblock %}
+
+{% block content %}
+<div class="container-fluid">
+    <div class="row justify-content-center">
+        <div class="col-lg-10">
+            <!-- Navigation & Action Header -->
+            <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+                <a href="{% url 'communication:inbox' %}" class="btn btn-outline-secondary btn-sm rounded-pill px-3 shadow-sm">
+                    <i class="fas fa-arrow-left me-1"></i> Back to Messages
+                </a>
+                <div class="d-flex align-items-center gap-2">
+                    <span class="badge {{ root_message.category_badge_class }} px-3 py-2 rounded-pill shadow-sm">
+                        <i class="fas fa-tag me-1"></i> {{ root_message.get_category_display }}
+                    </span>
+                    <a href="#reply-box" class="btn btn-primary btn-sm rounded-pill px-3 shadow-sm">
+                        <i class="fas fa-reply me-1"></i> Reply Back
+                    </a>
+                    <a href="{% url 'communication:delete' root_message.id %}" class="btn btn-outline-danger btn-sm rounded-pill px-3 shadow-sm" onclick="return confirm('Are you sure you want to delete this entire message thread?');">
+                        <i class="fas fa-trash me-1"></i> Delete Thread
+                    </a>
+                </div>
+            </div>
+
+            <!-- Conversation Overview Card -->
+            <div class="card-custom mb-4 shadow-sm border-0 bg-white">
+                <div class="p-3 border-bottom d-flex flex-wrap justify-content-between align-items-center gap-2 bg-light rounded-top">
+                    <div>
+                        <h5 class="mb-1 fw-bold text-dark d-flex align-items-center gap-2">
+                            <span>{{ root_message.subject }}</span>
+                        </h5>
+                        <div class="small text-muted d-flex flex-wrap align-items-center gap-2">
+                            <span><i class="fas fa-comments text-primary me-1"></i> Thread with: <strong class="text-dark">{{ other_party.display_name|default:"College Administration" }}</strong></span>
+                            {% if other_party %}
+                                <span class="badge bg-secondary-subtle text-secondary border small">{{ other_party.get_role_display }}</span>
+                            {% endif %}
+                            <span>&bull;</span>
+                            <span>Total Messages: <strong class="text-primary">{{ total_count }}</strong></span>
+                        </div>
+                    </div>
+                    <div class="text-md-end">
+                        <small class="text-muted d-block">Started: {{ root_message.created_at|date:"M d, Y h:i A" }}</small>
+                    </div>
+                </div>
+
+                <!-- 1. ROOT INITIAL MESSAGE -->
+                <div class="p-4 border-bottom position-relative {% if root_message.sender == user %}bg-light-subtle{% endif %}">
+                    <div class="d-flex justify-content-between align-items-center mb-3">
+                        <div class="d-flex align-items-center gap-3">
+                            <div class="rounded-circle {% if root_message.sender == user %}bg-primary{% else %}bg-dark{% endif %} text-white d-flex align-items-center justify-content-center fw-bold shadow-sm" style="width: 42px; height: 42px; font-size: 0.95rem;">
+                                {{ root_message.sender.first_name|default:root_message.sender.username|make_list|first|upper }}
+                            </div>
+                            <div>
+                                <div class="d-flex align-items-center gap-2">
+                                    <strong class="text-dark">
+                                        {% if root_message.sender == user %}You ({{ root_message.sender.display_name }}){% else %}{{ root_message.sender.display_name }}{% endif %}
+                                    </strong>
+                                    <span class="badge bg-light text-dark border small" style="font-size: 0.72rem;">{{ root_message.sender.get_role_display }}</span>
+                                    <span class="badge bg-primary-subtle text-primary border border-primary-subtle small" style="font-size: 0.7rem;">
+                                        <i class="fas fa-file-lines me-1"></i> Initial Message
+                                    </span>
+                                </div>
+                                <div class="small text-muted" style="font-size: 0.78rem;">
+                                    To: <span class="text-dark fw-semibold">{{ root_message.recipient.display_name|default:"College Administration" }}</span>
+                                </div>
+                            </div>
+                        </div>
+                        <small class="text-muted" style="font-size: 0.8rem;">
+                            <i class="far fa-clock me-1"></i> {{ root_message.created_at|date:"M d, Y h:i A" }}
+                        </small>
+                    </div>
+
+                    <!-- Message Body -->
+                    <div class="text-dark ps-2 pe-2 mb-3" style="line-height: 1.7; font-size: 0.95rem; white-space: pre-wrap;">{{ root_message.body }}</div>
+
+                    <!-- Attached Document -->
+                    {% if root_message.attachment %}
+                    <div class="p-2 px-3 bg-light rounded-3 border d-inline-flex align-items-center gap-2 mt-2">
+                        <i class="fas fa-paperclip text-primary fs-5"></i>
+                        <div>
+                            <div class="small fw-bold text-dark">Attachment</div>
+                            <a href="{{ root_message.attachment.url }}" target="_blank" class="btn btn-sm btn-link p-0 text-decoration-none" style="font-size: 0.82rem;">
+                                <i class="fas fa-download me-1"></i> Download File
+                            </a>
+                        </div>
+                    </div>
+                    {% endif %}
+                </div>
+
+                <!-- 2. REPLIES & REPLY-BACK TIMELINE -->
+                {% if replies %}
+                <div class="p-3 bg-light border-bottom">
+                    <h6 class="text-muted text-uppercase fw-bold small mb-0">
+                        <i class="fas fa-reply-all text-primary me-2"></i> Replies & Discussion History ({{ replies.count }})
+                    </h6>
+                </div>
+
+                {% for r in replies %}
+                <div id="reply-{{ r.id }}" class="p-4 border-bottom position-relative {% if r.sender == user %}border-start border-4 border-primary bg-primary-subtle bg-opacity-10{% else %}border-start border-4 border-success bg-white{% endif %}">
+                    <div class="d-flex justify-content-between align-items-center mb-3">
+                        <div class="d-flex align-items-center gap-3">
+                            <div class="rounded-circle {% if r.sender == user %}bg-primary{% else %}bg-success{% endif %} text-white d-flex align-items-center justify-content-center fw-bold shadow-sm" style="width: 38px; height: 38px; font-size: 0.85rem;">
+                                {{ r.sender.first_name|default:r.sender.username|make_list|first|upper }}
+                            </div>
+                            <div>
+                                <div class="d-flex align-items-center gap-2">
+                                    <strong class="text-dark">
+                                        {% if r.sender == user %}You ({{ r.sender.display_name }}){% else %}{{ r.sender.display_name }}{% endif %}
+                                    </strong>
+                                    <span class="badge bg-light text-dark border small" style="font-size: 0.72rem;">{{ r.sender.get_role_display }}</span>
+                                    {% if r.sender == user %}
+                                        <span class="badge bg-primary text-white small" style="font-size: 0.68rem;">
+                                            <i class="fas fa-paper-plane me-1"></i> Your Reply
+                                        </span>
+                                    {% else %}
+                                        <span class="badge bg-success text-white small" style="font-size: 0.68rem;">
+                                            <i class="fas fa-reply me-1"></i> Reply Back
+                                        </span>
+                                    {% endif %}
+                                </div>
+                                <div class="small text-muted" style="font-size: 0.78rem;">
+                                    To: <span class="text-dark fw-semibold">{{ r.recipient.display_name|default:"College Administration" }}</span>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="text-end">
+                            <small class="text-muted d-block" style="font-size: 0.8rem;">
+                                <i class="far fa-clock me-1"></i> {{ r.created_at|date:"M d, Y h:i A" }}
+                            </small>
+                            <span class="badge bg-light text-muted border" style="font-size: 0.65rem;">Reply #{{ forloop.counter }}</span>
+                        </div>
+                    </div>
+
+                    <!-- Reply Body -->
+                    <div class="text-dark ps-2 pe-2 mb-2" style="line-height: 1.7; font-size: 0.95rem; white-space: pre-wrap;">{{ r.body }}</div>
+
+                    <!-- Attachment if present -->
+                    {% if r.attachment %}
+                    <div class="p-2 px-3 bg-light rounded-3 border d-inline-flex align-items-center gap-2 mt-2">
+                        <i class="fas fa-paperclip text-primary"></i>
+                        <a href="{{ r.attachment.url }}" target="_blank" class="btn btn-sm btn-link p-0 text-decoration-none fw-semibold" style="font-size: 0.82rem;">
+                            <i class="fas fa-download me-1"></i> Download Attached File
+                        </a>
+                    </div>
+                    {% endif %}
+                </div>
+                {% endfor %}
+                {% endif %}
+
+                <!-- 3. SEND A REPLY / REPLY BACK FORM BOX -->
+                <div id="reply-box" class="p-4 bg-light rounded-bottom">
+                    <div class="d-flex align-items-center justify-content-between mb-3">
+                        <h6 class="fw-bold text-dark mb-0 d-flex align-items-center gap-2">
+                            <i class="fas fa-reply-all text-primary"></i>
+                            <span>Send Reply Back to <strong class="text-primary">{{ other_party.display_name|default:"College Administration" }}</strong></span>
+                            {% if other_party %}
+                                <span class="badge bg-secondary text-white small" style="font-size: 0.7rem;">{{ other_party.get_role_display }}</span>
+                            {% endif %}
+                        </h6>
+                        <small class="text-muted">Instant response</small>
+                    </div>
+
+                    <form method="post" enctype="multipart/form-data">
+                        {% csrf_token %}
+                        <div class="mb-3">
+                            {{ reply_form.body }}
+                        </div>
+                        <div class="row align-items-center g-3">
+                            <div class="col-md-7">
+                                <div class="d-flex align-items-center gap-2">
+                                    <label class="form-label small text-muted text-nowrap mb-0">
+                                        <i class="fas fa-paperclip me-1"></i> Attach File:
+                                    </label>
+                                    {{ reply_form.attachment }}
+                                </div>
+                                <small class="text-muted" style="font-size: 0.72rem;">Optional: Upload PDF, image, or document (max 10MB)</small>
+                            </div>
+                            <div class="col-md-5 text-md-end">
+                                <button type="submit" class="btn btn-primary rounded-pill px-4 py-2 fw-bold shadow-sm">
+                                    <i class="fas fa-paper-plane me-2"></i> Send Reply Back
+                                </button>
+                            </div>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

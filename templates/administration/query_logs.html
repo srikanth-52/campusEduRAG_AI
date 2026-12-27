@@ -1,0 +1,62 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}AI Query Logs | College Admin{% endblock %}
+{% block page_heading %}Student & Faculty AI Query Telemetry{% endblock %}
+
+{% block content %}
+<div class="container-fluid">
+    <div class="card-custom">
+        <div class="card-custom-header">
+            <h6 class="card-custom-title"><i class="fas fa-robot text-primary"></i> RAG AI Assistant Conversations ({{ queries.count }})</h6>
+        </div>
+        <div class="card-custom-body p-0">
+            <div class="table-responsive">
+                <table class="table-custom">
+                    <thead>
+                        <tr>
+                            <th>User</th>
+                            <th>Role</th>
+                            <th>Question Asked</th>
+                            <th>Generated Answer Snippet</th>
+                            <th>Sources Cited</th>
+                            <th>Timestamp</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for q in queries %}
+                        <tr>
+                            <td>
+                                <div class="fw-bold text-dark">{{ q.user.display_name }}</div>
+                                <small class="text-muted">{{ q.user.username }}</small>
+                            </td>
+                            <td><span class="badge bg-light text-dark border">{{ q.user.get_role_display }}</span></td>
+                            <td>
+                                <div class="fw-bold text-primary small" style="max-width: 250px;">{{ q.query }}</div>
+                            </td>
+                            <td>
+                                <div class="text-muted small text-truncate" style="max-width: 320px;" title="{{ q.response }}">
+                                    {{ q.response }}
+                                </div>
+                            </td>
+                            <td>
+                                {% for s in q.sources %}
+                                    <span class="badge bg-light text-dark border" style="font-size: 0.7rem;">{{ s.title|truncatechars:20 }}</span>
+                                {% empty %}
+                                    <span class="text-muted small">None</span>
+                                {% endfor %}
+                            </td>
+                            <td><small class="text-muted">{{ q.created_at|date:"M d, H:i" }}</small></td>
+                        </tr>
+                        {% empty %}
+                        <tr>
+                            <td colspan="6" class="text-center py-4 text-muted">No query logs recorded yet.</td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

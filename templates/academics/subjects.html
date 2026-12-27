@@ -1,0 +1,65 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}Courses & Syllabi | CampusEdu{% endblock %}
+{% block page_heading %}Curriculum & Subject Index{% endblock %}
+
+{% block content %}
+<div class="container-fluid">
+    <div class="card-custom mb-4">
+        <div class="card-custom-body p-3">
+            <form method="get" class="row g-3 align-items-center">
+                <div class="col-md-6">
+                    <select name="dept" class="form-select" onchange="this.form.submit()">
+                        <option value="">All Departments</option>
+                        {% for d in departments %}
+                            <option value="{{ d.id }}" {% if selected_dept|add:"0" == d.id %}selected{% endif %}>{{ d.name }} ({{ d.code }})</option>
+                        {% endfor %}
+                    </select>
+                </div>
+                <div class="col-md-6 text-md-end">
+                    <span class="text-muted small">Total Subjects: <strong>{{ subjects.count }}</strong></span>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <div class="card-custom">
+        <div class="card-custom-header">
+            <h6 class="card-custom-title"><i class="fas fa-book-open text-primary"></i> Academic Curriculum Subjects</h6>
+        </div>
+        <div class="card-custom-body p-0">
+            <div class="table-responsive">
+                <table class="table-custom">
+                    <thead>
+                        <tr>
+                            <th>Code</th>
+                            <th>Subject Title</th>
+                            <th>Department</th>
+                            <th>Semester</th>
+                            <th>Credits</th>
+                            <th>Syllabus Topics</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for s in subjects %}
+                        <tr>
+                            <td><span class="badge bg-primary text-white fw-bold">{{ s.code }}</span></td>
+                            <td><div class="fw-bold text-dark">{{ s.name }}</div></td>
+                            <td><span class="badge bg-light text-dark border">{{ s.department.code }}</span></td>
+                            <td>Semester {{ s.semester }}</td>
+                            <td><span class="badge bg-info-subtle text-info border border-info-subtle">{{ s.credits }} Credits</span></td>
+                            <td><small class="text-muted" style="max-width: 300px; display: inline-block;">{{ s.syllabus_description|default:"Detailed syllabus available in department library." }}</small></td>
+                        </tr>
+                        {% empty %}
+                        <tr>
+                            <td colspan="6" class="text-center py-4 text-muted">No subjects found.</td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

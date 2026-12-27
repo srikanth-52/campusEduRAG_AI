@@ -1,0 +1,94 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}Notice Board Management | College Admin{% endblock %}
+{% block page_heading %}Official Notices & Announcements{% endblock %}
+
+{% block content %}
+<div class="container-fluid">
+    <div class="row g-4">
+        <!-- Add Notice Form -->
+        <div class="col-lg-4">
+            <div class="card-custom">
+                <div class="card-custom-header">
+                    <h6 class="card-custom-title"><i class="fas fa-bullhorn text-warning"></i> Publish New Notice</h6>
+                </div>
+                <div class="card-custom-body">
+                    <form method="post" enctype="multipart/form-data">
+                        {% csrf_token %}
+                        <div class="mb-3">
+                            <label class="form-label small fw-bold">Notice Title / Subject</label>
+                            {{ form.title }}
+                        </div>
+                        <div class="row g-2 mb-3">
+                            <div class="col-6">
+                                <label class="form-label small fw-bold">Category</label>
+                                {{ form.category }}
+                            </div>
+                            <div class="col-6">
+                                <label class="form-label small fw-bold">Target Audience</label>
+                                {{ form.target_audience }}
+                            </div>
+                        </div>
+                        <div class="mb-3">
+                            <label class="form-label small fw-bold">Department (Optional)</label>
+                            {{ form.department }}
+                        </div>
+                        <div class="mb-3">
+                            <label class="form-label small fw-bold">Notice Content</label>
+                            {{ form.content }}
+                        </div>
+                        <div class="mb-3">
+                            <label class="form-label small fw-bold">Attachment (Optional)</label>
+                            {{ form.attachment }}
+                        </div>
+                        <div class="form-check mb-4">
+                            {{ form.is_pinned }}
+                            <label class="form-check-label small fw-semibold" for="{{ form.is_pinned.id_for_label }}">
+                                Pin notice to top of dashboards
+                            </label>
+                        </div>
+                        <button type="submit" class="btn btn-warning w-100 rounded-pill fw-bold text-dark">
+                            <i class="fas fa-paper-plane me-1"></i> Broadcast Announcement
+                        </button>
+                    </form>
+                </div>
+            </div>
+        </div>
+
+        <!-- Notices List -->
+        <div class="col-lg-8">
+            <div class="card-custom">
+                <div class="card-custom-header">
+                    <h6 class="card-custom-title"><i class="fas fa-list text-primary"></i> Active Campus Notices ({{ notices.count }})</h6>
+                </div>
+                <div class="card-custom-body p-3">
+                    {% for n in notices %}
+                    <div class="p-3 mb-3 rounded-3 bg-white border shadow-sm {% if n.is_pinned %}border-warning border-2{% endif %}">
+                        <div class="d-flex justify-content-between align-items-center mb-2">
+                            <div class="d-flex align-items-center gap-2">
+                                <span class="badge bg-primary-subtle text-primary">{{ n.get_category_display }}</span>
+                                <span class="badge bg-light text-dark border">{{ n.get_target_audience_display }}</span>
+                                {% if n.is_pinned %}
+                                    <span class="badge bg-warning text-dark"><i class="fas fa-thumbtack me-1"></i> Pinned</span>
+                                {% endif %}
+                            </div>
+                            <small class="text-muted">{{ n.created_at|date:"M d, Y H:i" }}</small>
+                        </div>
+                        <h6 class="fw-bold text-dark mb-2">{{ n.title }}</h6>
+                        <p class="text-secondary small mb-2">{{ n.content }}</p>
+                        {% if n.attachment %}
+                            <a href="{{ n.attachment.url }}" target="_blank" class="btn btn-sm btn-outline-secondary rounded-pill">
+                                <i class="fas fa-paperclip me-1"></i> View Attachment
+                            </a>
+                        {% endif %}
+                    </div>
+                    {% empty %}
+                    <p class="text-muted text-center py-4">No notices published yet.</p>
+                    {% endfor %}
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

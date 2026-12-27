@@ -1,0 +1,140 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}Compose Message | CampusEdu{% endblock %}
+{% block page_heading %}Contact & Communication Center{% endblock %}
+
+{% block content %}
+<div class="container-fluid">
+    <div class="row g-4">
+        <!-- Sidebar Navigation -->
+        <div class="col-lg-3 col-md-4">
+            <div class="d-grid mb-3">
+                <a href="{% url 'communication:inbox' %}" class="btn btn-outline-primary rounded-pill py-2 fw-bold shadow-sm">
+                    <i class="fas fa-arrow-left me-2"></i> Back to Inbox
+                </a>
+            </div>
+
+            <div class="card-custom p-2 mb-3 shadow-sm">
+                <div class="list-group list-group-flush border-0">
+                    <a href="{% url 'communication:inbox' %}" class="list-group-item list-group-item-action d-flex justify-content-between align-items-center rounded-3 border-0 py-2">
+                        <span><i class="fas fa-inbox me-2 text-muted"></i> Inbox</span>
+                        {% if unread_messages_count > 0 %}
+                            <span class="badge bg-danger rounded-pill">{{ unread_messages_count }}</span>
+                        {% endif %}
+                    </a>
+                    <a href="{% url 'communication:sent' %}" class="list-group-item list-group-item-action d-flex justify-content-between align-items-center rounded-3 border-0 py-2">
+                        <span><i class="fas fa-paper-plane me-2 text-muted"></i> Sent Messages</span>
+                    </a>
+                </div>
+            </div>
+
+            <!-- Role Guidelines Card -->
+            <div class="card-custom p-3 shadow-sm">
+                <h6 class="card-custom-title mb-2 text-dark small fw-bold"><i class="fas fa-circle-info text-primary me-1"></i> Role Channel Guidelines</h6>
+                <div class="small text-muted">
+                    {% if user.is_student_role %}
+                        <p class="mb-2"><strong>Students $\rightarrow$ Admin:</strong> Fee queries, campus facilities, official grievance.</p>
+                        <p class="mb-2"><strong>Students $\rightarrow$ HOD:</strong> Semester issues, department permissions, academic grievances.</p>
+                        <p class="mb-0"><strong>Students $\rightarrow$ Faculty:</strong> Course doubts, assignment questions, leave requests.</p>
+                    {% elif user.is_faculty_role %}
+                        <p class="mb-2"><strong>Faculty $\rightarrow$ Admin:</strong> Infrastructure requests, administrative permissions.</p>
+                        <p class="mb-2"><strong>Faculty $\rightarrow$ HOD:</strong> Syllabus progress, timetable adjust, student reports.</p>
+                        <p class="mb-0"><strong>Faculty $\rightarrow$ Students:</strong> Course advisories, assignment feedback, attendance alerts.</p>
+                    {% else %}
+                        <p class="mb-0"><strong>Admin:</strong> Direct official mail and support reply across all faculty and students.</p>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+
+        <!-- Compose Form Area -->
+        <div class="col-lg-9 col-md-8">
+            <div class="card-custom shadow-sm border-0">
+                <div class="card-custom-header bg-primary text-white p-3">
+                    <h6 class="card-custom-title text-white mb-0">
+                        <i class="fas fa-pen-to-square me-2"></i> Compose New Message / Inquiry
+                    </h6>
+                </div>
+                <div class="card-custom-body p-4">
+                    <form method="post" enctype="multipart/form-data">
+                        {% csrf_token %}
+
+                        {% if form.non_field_errors %}
+                        <div class="alert alert-danger small mb-3">
+                            {{ form.non_field_errors }}
+                        </div>
+                        {% endif %}
+
+                        <!-- Recipient Selection -->
+                        <div class="mb-3">
+                            <label class="form-label small fw-bold text-dark">
+                                <i class="fas fa-user-check text-primary me-1"></i> Send To (Recipient) <span class="text-danger">*</span>
+                            </label>
+                            {{ form.recipient_user }}
+                            {% if form.recipient_user.errors %}
+                                <div class="text-danger small mt-1">{{ form.recipient_user.errors.0 }}</div>
+                            {% endif %}
+                            <div class="form-text small">Select College Admin, Head of Department (HOD), or Faculty member.</div>
+                        </div>
+
+                        <!-- Category Selection -->
+                        <div class="mb-3">
+                            <label class="form-label small fw-bold text-dark">
+                                <i class="fas fa-tag text-primary me-1"></i> Message Category / Topic <span class="text-danger">*</span>
+                            </label>
+                            {{ form.category }}
+                            {% if form.category.errors %}
+                                <div class="text-danger small mt-1">{{ form.category.errors.0 }}</div>
+                            {% endif %}
+                        </div>
+
+                        <!-- Subject -->
+                        <div class="mb-3">
+                            <label class="form-label small fw-bold text-dark">
+                                <i class="fas fa-heading text-primary me-1"></i> Subject Heading <span class="text-danger">*</span>
+                            </label>
+                            {{ form.subject }}
+                            {% if form.subject.errors %}
+                                <div class="text-danger small mt-1">{{ form.subject.errors.0 }}</div>
+                            {% endif %}
+                        </div>
+
+                        <!-- Body -->
+                        <div class="mb-3">
+                            <label class="form-label small fw-bold text-dark">
+                                <i class="fas fa-message text-primary me-1"></i> Message Body & Description <span class="text-danger">*</span>
+                            </label>
+                            {{ form.body }}
+                            {% if form.body.errors %}
+                                <div class="text-danger small mt-1">{{ form.body.errors.0 }}</div>
+                            {% endif %}
+                        </div>
+
+                        <!-- Attachment -->
+                        <div class="mb-4">
+                            <label class="form-label small fw-bold text-dark">
+                                <i class="fas fa-paperclip text-primary me-1"></i> Optional Attachment (PDF, Image, Documents)
+                            </label>
+                            {{ form.attachment }}
+                            {% if form.attachment.errors %}
+                                <div class="text-danger small mt-1">{{ form.attachment.errors.0 }}</div>
+                            {% endif %}
+                        </div>
+
+                        <!-- Submit Buttons -->
+                        <div class="d-flex justify-content-between align-items-center pt-3 border-top">
+                            <a href="{% url 'communication:inbox' %}" class="btn btn-outline-secondary rounded-pill px-4">
+                                Cancel
+                            </a>
+                            <button type="submit" class="btn btn-primary rounded-pill px-5 fw-bold shadow-sm">
+                                <i class="fas fa-paper-plane me-2"></i> Send Message
+                            </button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

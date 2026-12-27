@@ -1,0 +1,109 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}My Student Profile | {{ student.display_name }}{% endblock %}
+{% block page_heading %}Student Academic Profile{% endblock %}
+
+{% block content %}
+<div class="container-fluid">
+    <div class="row g-4">
+        <!-- Student Identity Card -->
+        <div class="col-lg-4">
+            <div class="card-custom text-center">
+                <div class="card-custom-body p-4">
+                    <div class="rounded-circle bg-primary text-white d-inline-flex align-items-center justify-content-center shadow mb-3" style="width: 88px; height: 88px; font-size: 2.25rem; font-weight: 800;">
+                        {{ student.user.first_name|make_list|first }}
+                    </div>
+                    <h5 class="fw-bold text-dark mb-1">{{ student.display_name }}</h5>
+                    <div class="badge bg-primary px-3 py-2 rounded-pill fs-6 mb-2">{{ student.roll_number }}</div>
+                    <p class="text-muted small mb-3">{{ student.user.email }}</p>
+
+                    <hr class="my-3">
+
+                    <div class="text-start small">
+                        <div class="d-flex justify-content-between py-2 border-bottom">
+                            <span class="text-muted">Department:</span>
+                            <span class="fw-bold text-dark">{{ student.department.name }}</span>
+                        </div>
+                        <div class="d-flex justify-content-between py-2 border-bottom">
+                            <span class="text-muted">Academic Year & Sem:</span>
+                            <span class="fw-bold text-dark">Year {{ student.year }}, Semester {{ student.semester }}</span>
+                        </div>
+                        <div class="d-flex justify-content-between py-2 border-bottom">
+                            <span class="text-muted">Section & Batch:</span>
+                            <span class="fw-bold text-dark">Sec {{ student.section }} ({{ student.batch_year }})</span>
+                        </div>
+                        <div class="d-flex justify-content-between py-2 border-bottom">
+                            <span class="text-muted">Cumulative GPA:</span>
+                            <span class="fw-bold text-primary">{{ student.cgpa }} / 10.0</span>
+                        </div>
+                        <div class="d-flex justify-content-between py-2">
+                            <span class="text-muted">Overall Attendance:</span>
+                            <span class="fw-bold text-success">{{ student.get_overall_attendance }}%</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Personal & Contact Details -->
+        <div class="col-lg-8">
+            <div class="card-custom mb-4">
+                <div class="card-custom-header">
+                    <h6 class="card-custom-title"><i class="fas fa-address-card text-primary"></i> Personal & Parent Contact Details</h6>
+                </div>
+                <div class="card-custom-body">
+                    <div class="row g-3">
+                        <div class="col-md-6">
+                            <label class="text-muted small d-block">Student Contact Number</label>
+                            <span class="fw-bold text-dark">{{ student.user.phone_number|default:"Not Provided" }}</span>
+                        </div>
+                        <div class="col-md-6">
+                            <label class="text-muted small d-block">Parent / Guardian Name</label>
+                            <span class="fw-bold text-dark">{{ student.parent_name|default:"Not Provided" }}</span>
+                        </div>
+                        <div class="col-md-6">
+                            <label class="text-muted small d-block">Parent Contact Phone</label>
+                            <span class="fw-bold text-dark">{{ student.parent_phone|default:"Not Provided" }}</span>
+                        </div>
+                        <div class="col-md-6">
+                            <label class="text-muted small d-block">Blood Group</label>
+                            <span class="fw-bold text-dark">{{ student.blood_group|default:"O+ (Universal Donor)" }}</span>
+                        </div>
+                        <div class="col-12">
+                            <label class="text-muted small d-block">Permanent Residential Address</label>
+                            <span class="fw-bold text-dark">{{ student.address|default:"Campus Resident / Day Scholar" }}</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Quick Action Links -->
+            <div class="card-custom">
+                <div class="card-custom-header">
+                    <h6 class="card-custom-title"><i class="fas fa-bolt text-warning"></i> Quick Student Services</h6>
+                </div>
+                <div class="card-custom-body p-3">
+                    <div class="d-flex flex-wrap gap-2">
+                        <a href="{% url 'students:attendance' %}" class="btn btn-outline-primary rounded-pill px-3">
+                            <i class="fas fa-calendar-check me-1"></i> Subject Attendance
+                        </a>
+                        <a href="{% url 'students:marks' %}" class="btn btn-outline-success rounded-pill px-3">
+                            <i class="fas fa-award me-1"></i> Semester Marks
+                        </a>
+                        <a href="{% url 'students:timetable' %}" class="btn btn-outline-dark rounded-pill px-3">
+                            <i class="fas fa-table-list me-1"></i> Class Timetable
+                        </a>
+                        <a href="{% url 'students:materials' %}" class="btn btn-outline-info rounded-pill px-3">
+                            <i class="fas fa-book-bookmark me-1"></i> Study Materials
+                        </a>
+                        <a href="{% url 'chatbot:chat' %}" class="btn btn-warning rounded-pill px-3 text-dark fw-bold">
+                            <i class="fas fa-robot me-1"></i> Ask AI Assistant
+                        </a>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

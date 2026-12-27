@@ -1,0 +1,202 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}CampusEdu | AI-Powered Student Portal & RAG Knowledge Hub{% endblock %}
+
+{% block content %}
+<!-- Hero Section -->
+<section class="hero-section">
+    <div class="container py-4">
+        <div class="row align-items-center g-5">
+            <div class="col-lg-7 text-center text-lg-start">
+                <span class="badge bg-primary-subtle text-primary border border-primary-subtle px-3 py-2 rounded-pill fw-semibold mb-3">
+                    <i class="fas fa-wand-magic-sparkles me-1"></i> Smarter Campus. Better Answers.
+                </span>
+                <h1 class="hero-title mb-4">Student Portal using RAG</h1>
+                <p class="lead text-light mb-5 fs-5">
+                    Unified academic portal combining Role-Based Information Management with an intelligent 
+                    Retrieval-Augmented Generation (RAG) assistant grounded in verified college regulations, syllabi, and notices.
+                </p>
+                <div class="d-flex flex-wrap gap-3 justify-content-center justify-content-lg-start">
+                    <a href="{% url 'accounts:login' %}?role=student" class="btn btn-primary btn-lg rounded-pill px-4 shadow">
+                        <i class="fas fa-user-graduate me-2"></i> Student Login
+                    </a>
+                    <a href="{% url 'accounts:login' %}?role=faculty" class="btn btn-outline-light btn-lg rounded-pill px-4">
+                        <i class="fas fa-chalkboard-user me-2"></i> Faculty Login
+                    </a>
+                    <a href="{% url 'accounts:login' %}?role=admin" class="btn btn-secondary btn-lg rounded-pill px-4">
+                        <i class="fas fa-shield-halved me-2"></i> Admin Portal
+                    </a>
+                </div>
+            </div>
+
+            <div class="col-lg-5">
+                <!-- RAG Interactive Live Preview Card -->
+                <div class="card bg-white text-dark shadow-xl border-0 rounded-4 overflow-hidden">
+                    <div class="card-header bg-slate-900 text-white p-3 d-flex align-items-center justify-content-between" style="background-color: #0f172a;">
+                        <div class="d-flex align-items-center gap-2">
+                            <i class="fas fa-robot text-primary fs-5"></i>
+                            <span class="fw-bold">Campus RAG Assistant</span>
+                        </div>
+                        <span class="badge bg-success-subtle text-success border border-success-subtle px-2 py-1 rounded-pill" style="font-size: 0.7rem;">Live Demo</span>
+                    </div>
+                    <div class="card-body p-4 bg-light">
+                        <div class="mb-3 p-3 bg-white rounded-3 border">
+                            <div class="fw-bold text-primary mb-1" style="font-size: 0.85rem;"><i class="fas fa-user me-1"></i> Student Query:</div>
+                            <div class="text-secondary small">"What is the minimum attendance required for writing semester exams?"</div>
+                        </div>
+                        <div class="p-3 bg-white rounded-3 border border-primary-subtle shadow-sm">
+                            <div class="fw-bold text-success mb-1" style="font-size: 0.85rem;"><i class="fas fa-robot me-1"></i> Grounded AI Answer:</div>
+                            <div class="text-dark small mb-2">
+                                <strong>75% minimum aggregate attendance</strong> is mandatory. Shortage between 65%-74.9% may be condoned on verified medical grounds (Condonation Fee: Rs. 1,000). Below 65% results in semester detention.
+                            </div>
+                            <div class="pt-2 border-top text-muted" style="font-size: 0.75rem;">
+                                <i class="fas fa-file-pdf text-danger me-1"></i> Source: <em>Academic_Regulations_2024_2025.txt (Sec 1.1)</em>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="card-footer bg-white p-3 text-center">
+                        <a href="{% url 'accounts:login' %}" class="btn btn-sm btn-primary w-100 rounded-pill fw-semibold">
+                            Try Interactive Chatbot Now <i class="fas fa-arrow-right ms-1"></i>
+                        </a>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</section>
+
+<!-- Role Cards Grid -->
+<section class="py-5 bg-white">
+    <div class="container py-4">
+        <div class="text-center max-w-700 mx-auto mb-5">
+            <h2 class="fw-bold text-slate-900 mb-2">Role-Based Campus Workflows</h2>
+            <p class="text-muted">Designed specifically for every stakeholder in the academic ecosystem</p>
+        </div>
+
+        <div class="row g-4">
+            <!-- College Administration -->
+            <div class="col-md-4">
+                <div class="role-card-landing border shadow-sm p-4 rounded-4 text-start h-100 bg-white">
+                    <div>
+                        <div class="stat-icon-wrapper stat-icon-purple mb-3">
+                            <i class="fas fa-shield-halved"></i>
+                        </div>
+                        <h4 class="fw-bold text-dark mb-2">College Administration</h4>
+                        <p class="text-muted small mb-4">Complete institution oversight, department setups, faculty & student directory, and RAG knowledge base indexing.</p>
+                        
+                        <ul class="list-unstyled small text-secondary mb-4">
+                            <li class="mb-2"><i class="fas fa-check text-success me-2"></i> Manage Departments & Courses</li>
+                            <li class="mb-2"><i class="fas fa-check text-success me-2"></i> Ingest & Index Campus PDFs</li>
+                            <li class="mb-2"><i class="fas fa-check text-success me-2"></i> Broadcast Notices & Circulars</li>
+                            <li class="mb-2"><i class="fas fa-check text-success me-2"></i> Audit Student AI Query Logs</li>
+                        </ul>
+                    </div>
+                    <a href="{% url 'accounts:login' %}?role=admin" class="btn btn-outline-dark w-100 rounded-pill fw-semibold">
+                        Enter Admin Portal <i class="fas fa-arrow-right ms-1"></i>
+                    </a>
+                </div>
+            </div>
+
+            <!-- Faculty -->
+            <div class="col-md-4">
+                <div class="role-card-landing border shadow-sm p-4 rounded-4 text-start h-100 bg-white">
+                    <div>
+                        <div class="stat-icon-wrapper stat-icon-teal mb-3">
+                            <i class="fas fa-chalkboard-user"></i>
+                        </div>
+                        <h4 class="fw-bold text-dark mb-2">Faculty (HOD / Professors)</h4>
+                        <p class="text-muted small mb-4">Classroom management, student attendance matrix, internal & external marks grading, and study material uploads.</p>
+                        
+                        <ul class="list-unstyled small text-secondary mb-4">
+                            <li class="mb-2"><i class="fas fa-check text-success me-2"></i> View Assigned Classes & Timetable</li>
+                            <li class="mb-2"><i class="fas fa-check text-success me-2"></i> Batch Attendance Marking</li>
+                            <li class="mb-2"><i class="fas fa-check text-success me-2"></i> Enter Internal & Mid Marks</li>
+                            <li class="mb-2"><i class="fas fa-check text-success me-2"></i> Upload Lecture Notes & Syllabus</li>
+                        </ul>
+                    </div>
+                    <a href="{% url 'accounts:login' %}?role=faculty" class="btn btn-outline-primary w-100 rounded-pill fw-semibold">
+                        Enter Faculty Portal <i class="fas fa-arrow-right ms-1"></i>
+                    </a>
+                </div>
+            </div>
+
+            <!-- Student -->
+            <div class="col-md-4">
+                <div class="role-card-landing border shadow-sm p-4 rounded-4 text-start h-100 bg-white">
+                    <div>
+                        <div class="stat-icon-wrapper stat-icon-blue mb-3">
+                            <i class="fas fa-user-graduate"></i>
+                        </div>
+                        <h4 class="fw-bold text-dark mb-2">Students (Roll Number Login)</h4>
+                        <p class="text-muted small mb-4">Instant access to personal attendance statistics, SGPA/CGPA breakdown, weekly timetables, and 24/7 AI tutoring.</p>
+                        
+                        <ul class="list-unstyled small text-secondary mb-4">
+                            <li class="mb-2"><i class="fas fa-check text-success me-2"></i> Login with College Roll Number</li>
+                            <li class="mb-2"><i class="fas fa-check text-success me-2"></i> Track Subject Attendance & Shortage</li>
+                            <li class="mb-2"><i class="fas fa-check text-success me-2"></i> View Semester Exam Marks & SGPA</li>
+                            <li class="mb-2"><i class="fas fa-check text-success me-2"></i> 24/7 RAG AI Assistant Support</li>
+                        </ul>
+                    </div>
+                    <a href="{% url 'accounts:login' %}?role=student" class="btn btn-primary w-100 rounded-pill fw-semibold">
+                        Enter Student Portal <i class="fas fa-arrow-right ms-1"></i>
+                    </a>
+                </div>
+            </div>
+        </div>
+    </div>
+</section>
+
+<!-- Recent Notices Section -->
+{% if recent_notices %}
+<section class="py-5 bg-light">
+    <div class="container">
+        <div class="d-flex align-items-center justify-content-between mb-4">
+            <div>
+                <h3 class="fw-bold text-dark mb-1">Official Notices & Circulars</h3>
+                <p class="text-muted small mb-0">Latest updates from the college administration</p>
+            </div>
+            <a href="{% url 'notices:list' %}" class="btn btn-sm btn-outline-secondary rounded-pill px-3">View All Notices</a>
+        </div>
+
+        <div class="row g-3">
+            {% for ntc in recent_notices %}
+            <div class="col-md-6 col-lg-3">
+                <div class="card h-100 border-0 shadow-sm rounded-3 p-3">
+                    <div class="d-flex align-items-center justify-content-between mb-2">
+                        <span class="badge bg-primary-subtle text-primary rounded-pill" style="font-size: 0.7rem;">{{ ntc.get_category_display }}</span>
+                        <small class="text-muted" style="font-size: 0.75rem;">{{ ntc.created_at|date:"M d, Y" }}</small>
+                    </div>
+                    <h6 class="fw-bold text-dark mb-2 text-truncate" title="{{ ntc.title }}">{{ ntc.title }}</h6>
+                    <p class="text-muted small mb-0" style="display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden;">
+                        {{ ntc.content }}
+                    </p>
+                </div>
+            </div>
+            {% endfor %}
+        </div>
+    </div>
+</section>
+{% endif %}
+
+<!-- Quick Demo Credentials Callout -->
+<section class="py-4 bg-slate-900 text-white" style="background-color: #0f172a;">
+    <div class="container">
+        <div class="row align-items-center g-3">
+            <div class="col-md-8">
+                <h5 class="fw-bold mb-1"><i class="fas fa-key text-warning me-2"></i> Demo Quick-Start Credentials</h5>
+                <p class="small text-slate-300 mb-0">
+                    <strong>Admin:</strong> <code>admin</code> / <code>admin123</code> &nbsp;|&nbsp;
+                    <strong>Faculty:</strong> <code>prof_john</code> / <code>faculty123</code> &nbsp;|&nbsp;
+                    <strong>Student (Roll No):</strong> <code>23CS001</code> / <code>student123</code>
+                </p>
+            </div>
+            <div class="col-md-4 text-md-end">
+                <a href="{% url 'accounts:login' %}" class="btn btn-warning rounded-pill px-4 fw-bold">
+                    Login with Demo Account <i class="fas fa-arrow-right ms-1"></i>
+                </a>
+            </div>
+        </div>
+    </div>
+</section>
+{% endblock %}

@@ -1,0 +1,106 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}My Attendance | Student Portal{% endblock %}
+{% block page_heading %}Subject-Wise Attendance Analytics{% endblock %}
+
+{% block content %}
+<div class="container-fluid">
+    <!-- Overall Summary Card -->
+    <div class="card-custom mb-4 bg-white">
+        <div class="card-custom-body p-4">
+            <div class="row align-items-center g-4">
+                <div class="col-md-4 text-center border-end">
+                    <div class="display-4 fw-bold {% if overall_percentage < 75 %}text-danger{% else %}text-success{% endif %}">
+                        {{ overall_percentage }}%
+                    </div>
+                    <div class="text-muted fw-semibold small text-uppercase mt-1">Aggregate Attendance</div>
+                    <div class="attendance-progress mt-3 mx-auto" style="max-width: 200px;">
+                        <div class="attendance-progress-bar {% if overall_percentage < 75 %}bg-danger{% else %}bg-success{% endif %}" style="width: {{ overall_percentage }}%;"></div>
+                    </div>
+                </div>
+
+                <div class="col-md-8">
+                    <div class="row g-3 text-center">
+                        <div class="col-4">
+                            <div class="p-3 bg-light rounded-3">
+                                <h4 class="fw-bold text-dark mb-0">{{ total_classes }}</h4>
+                                <small class="text-muted">Total Classes Held</small>
+                            </div>
+                        </div>
+                        <div class="col-4">
+                            <div class="p-3 bg-success-subtle rounded-3">
+                                <h4 class="fw-bold text-success mb-0">{{ total_attended }}</h4>
+                                <small class="text-success">Classes Attended</small>
+                            </div>
+                        </div>
+                        <div class="col-4">
+                            <div class="p-3 bg-danger-subtle rounded-3">
+                                <h4 class="fw-bold text-danger mb-0">{{ total_classes|add:"-"|add:total_attended }}</h4>
+                                <small class="text-danger">Classes Missed</small>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Subject Wise Breakdown Table -->
+    <div class="card-custom">
+        <div class="card-custom-header">
+            <h6 class="card-custom-title"><i class="fas fa-list-check text-primary"></i> Subject-Wise Attendance Breakdown</h6>
+        </div>
+        <div class="card-custom-body p-0">
+            <div class="table-responsive">
+                <table class="table-custom">
+                    <thead>
+                        <tr>
+                            <th>Subject Code & Name</th>
+                            <th>Total Classes</th>
+                            <th>Attended</th>
+                            <th>Missed</th>
+                            <th>Percentage</th>
+                            <th>Status & Eligibility</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for item in subject_stats %}
+                        <tr>
+                            <td>
+                                <div class="fw-bold text-dark">{{ item.subject.name }}</div>
+                                <small class="text-muted">{{ item.subject.code }} &bull; {{ item.subject.credits }} Credits</small>
+                            </td>
+                            <td><strong>{{ item.total }}</strong></td>
+                            <td><span class="text-success fw-bold">{{ item.present }}</span></td>
+                            <td><span class="text-danger fw-bold">{{ item.absent }}</span></td>
+                            <td>
+                                <div class="d-flex align-items-center gap-2">
+                                    <div class="progress flex-grow-1" style="height: 8px; width: 80px;">
+                                        <div class="progress-bar {% if item.is_shortage %}bg-danger{% else %}bg-success{% endif %}" style="width: {{ item.percentage }}%;"></div>
+                                    </div>
+                                    <span class="fw-bold {% if item.is_shortage %}text-danger{% else %}text-success{% endif %}">
+                                        {{ item.percentage }}%
+                                    </span>
+                                </div>
+                            </td>
+                            <td>
+                                {% if item.is_shortage %}
+                                    <span class="badge bg-danger text-white"><i class="fas fa-triangle-exclamation me-1"></i> Shortage (< 75%)</span>
+                                {% else %}
+                                    <span class="badge bg-success-subtle text-success border border-success-subtle"><i class="fas fa-check-circle me-1"></i> Eligible for Exams</span>
+                                {% endif %}
+                            </td>
+                        </tr>
+                        {% empty %}
+                        <tr>
+                            <td colspan="6" class="text-center py-4 text-muted">No attendance records found for this semester.</td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

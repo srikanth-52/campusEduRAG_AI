@@ -1,0 +1,202 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}Exam Branch Centre Portal | College Administration{% endblock %}
+{% block page_heading %}Examination Branch Centre - Semester End Regular (SEE) Entry{% endblock %}
+
+{% block content %}
+<div class="container-fluid">
+    <!-- Breadcrumb -->
+    <div class="mb-3">
+        <a href="{% url 'administration:results_management' %}" class="btn btn-sm btn-light border rounded-pill px-3">
+            <i class="fas fa-arrow-left me-1"></i> Back to Results Management
+        </a>
+    </div>
+
+    <!-- Filter Card -->
+    <div class="card-custom mb-4 shadow-sm border-0 bg-white">
+        <div class="card-custom-body p-3">
+            <form method="get" class="row g-3 align-items-end">
+                <div class="col-md-4">
+                    <label class="form-label small fw-bold text-dark">Select Department</label>
+                    <select name="department" class="form-select" onchange="this.form.submit()">
+                        {% for dept in departments %}
+                            <option value="{{ dept.id }}" {% if selected_dept and selected_dept.id == dept.id %}selected{% endif %}>
+                                {{ dept.code }} - {{ dept.name }}
+                            </option>
+                        {% endfor %}
+                    </select>
+                </div>
+                <div class="col-md-4">
+                    <label class="form-label small fw-bold text-dark">Select End-Semester Examination</label>
+                    <select name="exam" class="form-select" onchange="this.form.submit()">
+                        {% for ex in see_exams %}
+                            <option value="{{ ex.id }}" {% if selected_exam and selected_exam.id == ex.id %}selected{% endif %}>
+                                {{ ex.name }} (Sem {{ ex.semester }}) - {{ ex.academic_year }}
+                            </option>
+                        {% endfor %}
+                    </select>
+                </div>
+                <div class="col-md-3">
+                    <label class="form-label small fw-bold text-dark">Select Course / Subject</label>
+                    <select name="subject" class="form-select" onchange="this.form.submit()">
+                        {% for subj in dept_subjects %}
+                            <option value="{{ subj.id }}" {% if selected_subject and selected_subject.id == subj.id %}selected{% endif %}>
+                                {{ subj.code }} - {{ subj.name }}
+                            </option>
+                        {% endfor %}
+                    </select>
+                </div>
+                <div class="col-md-1">
+                    <button type="submit" class="btn btn-primary w-100 rounded-pill shadow-sm" title="Load Class Roster">
+                        <i class="fas fa-filter"></i>
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    {% if selected_dept and selected_exam and selected_subject %}
+    <!-- Exam Branch Entry Card -->
+    <div class="card-custom shadow-sm border-0 bg-white">
+        <div class="card-custom-header p-3 bg-light d-flex flex-wrap justify-content-between align-items-center gap-2">
+            <div>
+                <span class="badge bg-primary px-3 py-1 mb-1">EXAMINATION BRANCH CENTRE DIRECT ENTRY</span>
+                <h6 class="card-custom-title mb-0 fw-bold text-dark">
+                    {{ selected_subject.code }}: {{ selected_subject.name }} &bull; {{ selected_exam.name }}
+                </h6>
+                <small class="text-muted">
+                    Department: <strong>{{ selected_dept.code }}</strong> &bull;
+                    Max Internal: <strong>{{ selected_exam.max_internal_marks }}</strong> &bull;
+                    Max External: <strong>{{ selected_exam.max_external_marks }}</strong> &bull;
+                    Total Enrolled: <strong>{{ students_data|length }}</strong>
+                </small>
+            </div>
+            <div>
+                <span class="badge bg-success-subtle text-success border border-success-subtle px-3 py-2">
+                    <i class="fas fa-certificate me-1"></i> Official Result Declaration Engine
+                </span>
+            </div>
+        </div>
+
+        <div class="card-custom-body p-0">
+            <form method="post">
+                {% csrf_token %}
+                <input type="hidden" name="department_id" value="{{ selected_dept.id }}">
+                <input type="hidden" name="exam_id" value="{{ selected_exam.id }}">
+                <input type="hidden" name="subject_id" value="{{ selected_subject.id }}">
+
+                <div class="table-responsive">
+                    <table class="table table-hover align-middle mb-0">
+                        <thead class="table-light text-muted small text-uppercase">
+                            <tr>
+                                <th style="width: 50px;">#</th>
+                                <th style="width: 140px;">Roll Number</th>
+                                <th>Student Name</th>
+                                <th style="width: 160px;" class="text-center">Internal Marks ({{ selected_exam.max_internal_marks }})</th>
+                                <th style="width: 160px;" class="text-center">External Marks ({{ selected_exam.max_external_marks }})</th>
+                                <th style="width: 120px;" class="text-center">Total (100)</th>
+                                <th style="width: 90px;" class="text-center">Grade</th>
+                                <th style="width: 110px;" class="text-center">Declaration Status</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for item in students_data %}
+                            <tr>
+                                <td class="text-muted small">{{ forloop.counter }}</td>
+                                <td>
+                                    <span class="badge bg-primary-subtle text-primary fw-bold font-monospace px-2 py-1">
+                                        {{ item.student.roll_number }}
+                                    </span>
+                                </td>
+                                <td>
+                                    <div class="fw-bold text-dark">{{ item.student.display_name }}</div>
+                                    <small class="text-muted">{{ item.student.department.code }} &bull; Sec {{ item.student.section }}</small>
+                                </td>
+                                <td>
+                                    <div class="input-group input-group-sm">
+                                        <input type="number" step="0.5" min="0" max="{{ selected_exam.max_internal_marks }}" 
+                                            name="internal_{{ item.student.id }}" 
+                                            class="form-control text-center fw-bold" 
+                                            placeholder="0.0"
+                                            value="{% if item.marks and item.marks.internal_marks > 0 %}{{ item.marks.internal_marks }}{% elif item.prefilled_internal %}{{ item.prefilled_internal }}{% endif %}">
+                                        <span class="input-group-text bg-light text-muted">/ {{ selected_exam.max_internal_marks }}</span>
+                                    </div>
+                                    {% if item.prefilled_internal and not item.marks %}
+                                        <small class="text-primary d-block mt-1 font-monospace" style="font-size: 0.72rem;">
+                                            <i class="fas fa-check-circle me-1"></i> From Faculty CIE
+                                        </small>
+                                    {% endif %}
+                                </td>
+                                <td>
+                                    <div class="input-group input-group-sm">
+                                        <input type="number" step="0.5" min="0" max="{{ selected_exam.max_external_marks }}" 
+                                            name="external_{{ item.student.id }}" 
+                                            class="form-control text-center fw-bold text-primary fs-6" 
+                                            placeholder="0.0"
+                                            value="{{ item.marks.external_marks|default_if_none:'' }}">
+                                        <span class="input-group-text bg-light text-muted">/ {{ selected_exam.max_external_marks }}</span>
+                                    </div>
+                                </td>
+                                <td class="text-center">
+                                    {% if item.marks %}
+                                        <strong class="text-dark fs-6">{{ item.marks.total_marks|floatformat:1 }}</strong>
+                                    {% else %}
+                                        <span class="text-muted">-</span>
+                                    {% endif %}
+                                </td>
+                                <td class="text-center">
+                                    {% if item.marks %}
+                                        <span class="badge {% if item.marks.grade in 'O,A+,A' %}bg-success{% elif item.marks.grade in 'B+,B' %}bg-primary{% elif item.marks.grade == 'C' %}bg-warning text-dark{% else %}bg-danger{% endif %} px-2 py-1">
+                                            {{ item.marks.grade }}
+                                        </span>
+                                    {% else %}
+                                        <span class="text-muted">-</span>
+                                    {% endif %}
+                                </td>
+                                <td class="text-center">
+                                    {% if item.marks and item.marks.verification_status == 'APPROVED_AND_PUBLISHED' or item.marks and item.marks.is_posted %}
+                                        <span class="badge bg-success-subtle text-success px-3 py-2 rounded-pill"><i class="fas fa-check-circle me-1"></i> Published Live</span>
+                                    {% elif item.marks and item.marks.verification_status == 'SUBMITTED_TO_ADMIN' %}
+                                        <span class="badge bg-info-subtle text-info px-3 py-2 rounded-pill"><i class="fas fa-clock me-1"></i> Awaiting Admin Approval</span>
+                                    {% elif item.marks and item.marks.verification_status == 'RETURNED_BY_ADMIN' %}
+                                        <span class="badge bg-danger-subtle text-danger px-3 py-2 rounded-pill"><i class="fas fa-rotate-left me-1"></i> Returned by Admin</span>
+                                    {% elif item.marks %}
+                                        <span class="badge bg-secondary-subtle text-secondary px-3 py-2 rounded-pill">Draft</span>
+                                    {% else %}
+                                        <span class="text-muted small">Pending Entry</span>
+                                    {% endif %}
+                                </td>
+                            </tr>
+                            {% empty %}
+                            <tr>
+                                <td colspan="8" class="text-center py-5 text-muted">
+                                    No students enrolled in {{ selected_dept.code }} Semester {{ selected_exam.semester }}.
+                                </td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+
+                <!-- Action Footer -->
+                <div class="p-4 bg-light border-top d-flex flex-wrap justify-content-between align-items-center gap-3">
+                    <div class="small text-muted">
+                        <i class="fas fa-arrow-right text-primary me-1"></i>
+                        Stage 3: <strong>Exam Branch &rarr; Admin</strong>. Submitting results will forward the complete compiled package to College Administration for final verification & publication.
+                    </div>
+                    <div class="d-flex gap-2">
+                        <button type="submit" name="action" value="save_draft" class="btn btn-outline-secondary rounded-pill px-4 fw-bold">
+                            <i class="fas fa-floppy-disk me-1"></i> Save Draft
+                        </button>
+                        <button type="submit" name="action" value="submit_to_admin" class="btn btn-primary rounded-pill px-4 fw-bold shadow-sm" onclick="return confirm('Submit compiled examination results to Administration for final approval & publishing?');">
+                            <i class="fas fa-paper-plane me-1"></i> Submit to Admin for Approval & Publication
+                        </button>
+                    </div>
+                </div>
+            </form>
+        </div>
+    </div>
+    {% endif %}
+</div>
+{% endblock %}

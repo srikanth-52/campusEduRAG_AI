@@ -1,0 +1,165 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}Ask AI Assistant (RAG) | CampusEdu{% endblock %}
+{% block page_heading %}AI Academic & Campus Support Assistant{% endblock %}
+
+{% block content %}
+<div class="container-fluid">
+    <div class="row g-4">
+        <!-- Main Chat Window -->
+        <div class="col-lg-9">
+            <div class="chat-container">
+                <!-- Chat Header -->
+                <div class="chat-header">
+                    <div class="d-flex align-items-center gap-3">
+                        <div class="rounded-circle bg-primary text-white d-flex align-items-center justify-content-center shadow-sm" style="width: 44px; height: 44px;">
+                            <i class="fas fa-robot fs-5"></i>
+                        </div>
+                        <div>
+                            <h6 class="fw-bold mb-0 text-white">CampusEdu AI Assistant</h6>
+                            <small class="text-light" style="font-size: 0.75rem;">
+                                Grounded in College Regulations, Syllabi & Official Circulars
+                            </small>
+                        </div>
+                    </div>
+                    <button type="button" class="btn btn-sm btn-outline-light rounded-pill px-3" id="clear-chat-btn">
+                        <i class="fas fa-trash-can me-1"></i> Clear Chat
+                    </button>
+                </div>
+
+                <!-- Chat Messages Scroll Box -->
+                <div class="chat-messages" id="chat-messages-box">
+                    <!-- Initial AI Welcome Bubble -->
+                    <div class="message-bubble message-bot">
+                        <div class="d-flex align-items-center gap-2 mb-2 text-primary fw-bold" style="font-size: 0.85rem;">
+                            <i class="fas fa-sparkles"></i> Hello, {{ user.display_name }}!
+                        </div>
+                        <p class="mb-2">
+                            I am your campus AI Assistant powered by <strong>Retrieval-Augmented Generation (RAG)</strong>. 
+                            I can provide exact, grounded answers regarding:
+                        </p>
+                        <ul class="small ps-3 mb-2 text-secondary">
+                            <li>Attendance requirements, condonation rules & detention policies</li>
+                            <li>Course curriculum, credit distributions & syllabus topics</li>
+                            <li>Examination schedules, internal marks & SGPA/CGPA evaluation</li>
+                            <li>Campus hostel regulations, library timings & scholarship details</li>
+                        </ul>
+                        <div class="text-muted" style="font-size: 0.75rem;">
+                            💡 <em>Click any of the suggested questions below or type your own question!</em>
+                        </div>
+                    </div>
+
+                    <!-- Past Chat History -->
+                    {% for item in history %}
+                        <!-- User Query -->
+                        <div class="message-bubble message-user">
+                            {{ item.query }}
+                        </div>
+
+                        <!-- Bot Answer -->
+                        <div class="message-bubble message-bot">
+                            <div>{{ item.response|linebreaksbr }}</div>
+                            {% if item.sources %}
+                            <div class="message-sources">
+                                <strong><i class="fas fa-book-open text-primary me-1"></i> Grounded Sources:</strong><br>
+                                {% for src in item.sources %}
+                                    <span class="source-chip">
+                                        <i class="fas fa-file-alt"></i> {{ src.title }} ({{ src.doc_type }})
+                                    </span>
+                                {% endfor %}
+                            </div>
+                            {% endif %}
+                        </div>
+                    {% endfor %}
+                </div>
+
+                <!-- Quick Prompt Chips -->
+                <div class="px-4 py-2 bg-white border-top">
+                    <div class="d-flex align-items-center gap-2 overflow-x-auto py-1" style="white-space: nowrap;">
+                        <span class="text-muted small fw-bold"><i class="fas fa-lightbulb text-warning me-1"></i> Prompts:</span>
+                        {% for q in suggested_queries %}
+                            <button type="button" class="prompt-pill">{{ q }}</button>
+                        {% endfor %}
+                    </div>
+                </div>
+
+                <!-- Chat Input Box -->
+                <div class="chat-input-area">
+                    <form id="chat-query-form">
+                        <div class="chat-input-wrapper">
+                            <input type="text" id="chat-query-input" class="chat-input" placeholder="Ask anything about college syllabus, attendance, regulations, exams..." autocomplete="off">
+                            <button type="submit" id="chat-send-btn" class="chat-send-btn" title="Send message">
+                                <i class="fas fa-paper-plane"></i>
+                            </button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+
+        <!-- Right Side: RAG Knowledge Info Sidebar -->
+        <div class="col-lg-3">
+            <div class="card-custom mb-4">
+                <div class="card-custom-header">
+                    <h6 class="card-custom-title"><i class="fas fa-brain text-primary"></i> RAG AI Architecture</h6>
+                </div>
+                <div class="card-custom-body p-3 small">
+                    <p class="text-muted mb-3">
+                        How does your query get answered accurately?
+                    </p>
+                    <ol class="ps-3 text-secondary mb-3">
+                        <li class="mb-2"><strong>Query Analysis</strong>: Converts query into vector representation.</li>
+                        <li class="mb-2"><strong>Similarity Retrieval</strong>: Searches top-k matching chunks in vector index.</li>
+                        <li class="mb-2"><strong>Context Assembly</strong>: Compiles verified college PDF excerpts.</li>
+                        <li class="mb-0"><strong>Grounded Generation</strong>: Generates verifiable answers with document citations.</li>
+                    </ol>
+                    <div class="p-2 rounded-3 bg-light border text-center">
+                        <span class="badge bg-success-subtle text-success border border-success-subtle mb-1">Zero Hallucination</span>
+                        <div class="text-muted" style="font-size: 0.7rem;">Every response cites verified college documents</div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- College Helpline -->
+            <div class="card-custom">
+                <div class="card-custom-header">
+                    <h6 class="card-custom-title"><i class="fas fa-headset text-teal"></i> Campus Helpdesk</h6>
+                </div>
+                <div class="card-custom-body p-3 small text-muted">
+                    <div class="mb-2"><i class="fas fa-envelope text-primary me-2"></i> helpdesk@campus.edu</div>
+                    <div class="mb-2"><i class="fas fa-phone text-primary me-2"></i> +91 (40) 2345-6789</div>
+                    <div><i class="fas fa-location-dot text-primary me-2"></i> Academic Cell, Block A</div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    const clearBtn = document.getElementById('clear-chat-btn');
+    if (clearBtn) {
+        clearBtn.addEventListener('click', function() {
+            if (confirm("Are you sure you want to clear your chat history?")) {
+                fetch('{% url "chatbot:api_clear" %}', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'X-CSRFToken': getCookie('csrftoken') || ''
+                    }
+                })
+                .then(r => r.json())
+                .then(data => {
+                    if (data.success) {
+                        window.location.reload();
+                    }
+                });
+            }
+        });
+    }
+});
+</script>
+{% endblock %}

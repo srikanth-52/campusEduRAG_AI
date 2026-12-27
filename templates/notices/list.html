@@ -1,0 +1,69 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}Notice Board | CampusEdu{% endblock %}
+{% block page_heading %}Campus Notice Board & Circulars{% endblock %}
+
+{% block content %}
+<div class="container-fluid">
+    <!-- Filter Card -->
+    <div class="card-custom mb-4">
+        <div class="card-custom-body p-3">
+            <form method="get" class="row g-3 align-items-center">
+                <div class="col-md-5">
+                    <div class="input-group">
+                        <span class="input-group-text bg-light"><i class="fas fa-search"></i></span>
+                        <input type="text" name="q" class="form-control" placeholder="Search notices by keyword..." value="{{ search|default:'' }}">
+                    </div>
+                </div>
+                <div class="col-md-4">
+                    <select name="cat" class="form-select" onchange="this.form.submit()">
+                        <option value="">All Categories</option>
+                        {% for code, name in categories %}
+                            <option value="{{ code }}" {% if selected_cat == code %}selected{% endif %}>{{ name }}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+                <div class="col-md-3">
+                    <button type="submit" class="btn btn-primary w-100 rounded-pill">Filter Notices</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Notices Grid -->
+    <div class="row g-4">
+        {% for n in notices %}
+        <div class="col-md-6 col-lg-4">
+            <div class="card-custom h-100 d-flex flex-column justify-content-between p-3 {% if n.is_pinned %}border-warning border-2 shadow-sm{% endif %}">
+                <div>
+                    <div class="d-flex justify-content-between align-items-center mb-2">
+                        <span class="badge bg-primary-subtle text-primary">{{ n.get_category_display }}</span>
+                        {% if n.is_pinned %}
+                            <span class="badge bg-warning text-dark"><i class="fas fa-thumbtack me-1"></i> Pinned</span>
+                        {% endif %}
+                    </div>
+                    <h6 class="fw-bold text-dark mb-2">{{ n.title }}</h6>
+                    <p class="text-secondary small mb-3">{{ n.content }}</p>
+                </div>
+
+                <div class="pt-3 border-top d-flex justify-content-between align-items-center">
+                    <small class="text-muted" style="font-size: 0.75rem;">{{ n.created_at|date:"M d, Y" }}</small>
+                    {% if n.attachment %}
+                        <a href="{{ n.attachment.url }}" target="_blank" class="btn btn-sm btn-outline-secondary rounded-pill px-3">
+                            <i class="fas fa-paperclip me-1"></i> Attachment
+                        </a>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+        {% empty %}
+        <div class="col-12 text-center py-5">
+            <i class="fas fa-bullhorn text-muted fs-1 mb-3"></i>
+            <h5 class="fw-bold text-dark">No Notices Found</h5>
+            <p class="text-muted small">Try modifying your filter or search query.</p>
+        </div>
+        {% endfor %}
+    </div>
+</div>
+{% endblock %}
