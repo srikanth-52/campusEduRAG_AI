@@ -3,6 +3,7 @@ Django settings for student_portal project.
 """
 
 from pathlib import Path
+import importlib.util
 import mimetypes
 import os
 from dotenv import load_dotenv
@@ -22,7 +23,16 @@ SECRET_KEY = os.getenv('SECRET_KEY', 'django-insecure-rag-student-portal-super-s
 
 DEBUG = os.getenv('DEBUG', 'True').lower() in ('true', '1', 'yes')
 
-ALLOWED_HOSTS = os.getenv('ALLOWED_HOSTS', '*').split(',')
+ALLOWED_HOSTS = [
+    h.strip() for h in os.getenv('ALLOWED_HOSTS', 'localhost,127.0.0.1,.vercel.app').split(',') if h.strip()
+]
+
+# Required for Django 5 POST forms (login, uploads, etc.) on Vercel HTTPS domains
+CSRF_TRUSTED_ORIGINS = [
+    origin.strip()
+    for origin in os.getenv('CSRF_TRUSTED_ORIGINS', 'https://*.vercel.app').split(',')
+    if origin.strip()
+]
 
 # Custom User Model
 AUTH_USER_MODEL = 'accounts.User'
@@ -54,6 +64,7 @@ INSTALLED_APPS = [
 
 MIDDLEWARE = [
     'django.middleware.security.SecurityMiddleware',
+    *(['whitenoise.middleware.WhiteNoiseMiddleware'] if importlib.util.find_spec('whitenoise') else []),
     'django.contrib.sessions.middleware.SessionMiddleware',
     'django.middleware.common.CommonMiddleware',
     'django.middleware.csrf.CsrfViewMiddleware',
@@ -85,16 +96,37 @@ WSGI_APPLICATION = 'student_portal.wsgi.application'
 ASGI_APPLICATION = 'student_portal.asgi.application'
 
 # Database
-# Default SQLite, can be configured for MySQL / PostgreSQL via env
-DATABASES = {
-    'default': {
-        'ENGINE': 'django.db.backends.sqlite3',
-        'NAME': BASE_DIR / 'db.sqlite3',
-        'OPTIONS': {
-            'timeout': 20,
+# Uses Supabase PostgreSQL when DATABASE_URL or Vercel-Supabase POSTGRES_URL is set.
+# Falls back to local SQLite when neither is configured.
+DATABASE_URL = (
+    os.getenv('DATABASE_URL')
+    or os.getenv('POSTGRES_URL')
+    or os.getenv('POSTGRES_PRISMA_URL')
+    or ''
+).strip()
+
+if DATABASE_URL:
+    import dj_database_url
+
+    DATABASES = {
+        'default': dj_database_url.parse(
+            DATABASE_URL,
+            conn_max_age=0,  # Required for Vercel serverless + Supabase Transaction Pooler (port 6543)
+            ssl_require=True,
+        )
+    }
+    # Required for PgBouncer transaction pooling on Supabase
+    DATABASES['default']['DISABLE_SERVER_SIDE_CURSORS'] = True
+else:
+    DATABASES = {
+        'default': {
+            'ENGINE': 'django.db.backends.sqlite3',
+            'NAME': BASE_DIR / 'db.sqlite3',
+            'OPTIONS': {
+                'timeout': 20,
+            }
         }
     }
-}
 
 # Password validation
 AUTH_PASSWORD_VALIDATORS = [
@@ -119,13 +151,15 @@ USE_TZ = True
 STATIC_URL = '/static/'
 STATICFILES_DIRS = [BASE_DIR / 'static']
 STATIC_ROOT = BASE_DIR / 'staticfiles'
+# Allow WhiteNoise to serve directly from STATICFILES_DIRS on serverless hosts (Vercel)
+WHITENOISE_USE_FINDERS = True
 
 # Media files (Uploaded PDFs, profile images)
 MEDIA_URL = '/media/'
-MEDIA_ROOT = BASE_DIR / 'media'
+MEDIA_ROOT = Path(os.getenv('MEDIA_ROOT', str(BASE_DIR / 'media')))
 
 # Vector Database storage path
-VECTOR_DB_DIR = BASE_DIR / 'vector_db'
+VECTOR_DB_DIR = Path(os.getenv('VECTOR_DB_DIR', str(BASE_DIR / 'vector_db')))
 
 # Authentication URLs
 LOGIN_URL = 'accounts:login'
