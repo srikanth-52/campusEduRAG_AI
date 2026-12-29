@@ -1,81 +1,114 @@
+
 import re
 
-def split_text_into_chunks(text, chunk_size=500, chunk_overlap=60, metadata=None):
-    """
-    Recursively splits text into overlapping chunks of approximately chunk_size characters.
-    Preserves paragraph breaks, sentence boundaries, and attaches metadata.
-    """
+
+def split_text_into_chunks(
+    text,
+    chunk_size=500,
+    chunk_overlap=60,
+    metadata=None
+):
     if not text:
         return []
 
+    if chunk_size <= 0:
+        raise ValueError("chunk_size must be greater than zero.")
+
+    if chunk_overlap < 0 or chunk_overlap >= chunk_size:
+        raise ValueError("chunk_overlap must be between 0 and chunk_size.")
+
     metadata = metadata or {}
-    
-    # Clean text
-    text = re.sub(r'\r\n', '\n', text)
+
+    text = re.sub(r'\r\n?', '\n', text)
     text = re.sub(r'\t', ' ', text)
     text = re.sub(r' +', ' ', text)
 
-    paragraphs = text.split('\n\n')
-    raw_chunks = []
-    current_chunk = ""
+    paragraphs = [
+        paragraph.strip()
+        for paragraph in text.split('\n\n')
+        if paragraph.strip()
+    ]
 
-    for para in paragraphs:
-        para = para.strip()
-        if not para:
+    raw_chunks = []
+    current = ""
+
+    def add_long_paragraph(paragraph):
+        sentences = re.split(r'(?<=[.!?])\s+', paragraph)
+        result = []
+        buffer = ""
+
+        for sentence in sentences:
+            sentence = sentence.strip()
+
+            if not sentence:
+                continue
+
+            if len(sentence) > chunk_size:
+                if buffer:
+                    result.append(buffer)
+                    buffer = ""
+
+                step = chunk_size - chunk_overlap
+
+                for position in range(0, len(sentence), step):
+                    result.append(sentence[position:position + chunk_size])
+
+                continue
+
+            candidate = f"{buffer} {sentence}".strip()
+
+            if len(candidate) <= chunk_size:
+                buffer = candidate
+            else:
+                if buffer:
+                    result.append(buffer)
+
+                overlap = buffer[-chunk_overlap:] if chunk_overlap else ""
+                buffer = f"{overlap} {sentence}".strip()
+
+        if buffer:
+            result.append(buffer)
+
+        return result
+
+    for paragraph in paragraphs:
+        if len(paragraph) > chunk_size:
+            if current:
+                raw_chunks.append(current)
+                current = ""
+
+            raw_chunks.extend(add_long_paragraph(paragraph))
             continue
 
-        if len(current_chunk) + len(para) + 2 <= chunk_size:
-            if current_chunk:
-                current_chunk += "\n\n" + para
-            else:
-                current_chunk = para
+        candidate = f"{current}\n\n{paragraph}".strip()
+
+        if len(candidate) <= chunk_size:
+            current = candidate
         else:
-            if current_chunk:
-                raw_chunks.append(current_chunk)
-                # Apply overlap by keeping the tail of current_chunk
-                if chunk_overlap > 0 and len(current_chunk) > chunk_overlap:
-                    overlap_part = current_chunk[-chunk_overlap:]
-                    # Try to break on space
-                    space_idx = overlap_part.find(' ')
-                    if space_idx != -1:
-                        overlap_part = overlapPart = overlap_part[space_idx+1:]
-                    current_chunk = overlap_part + "\n\n" + para
-                else:
-                    current_chunk = para
-            else:
-                # Paragraph itself is larger than chunk_size, split by sentences or characters
-                sentences = re.split(r'(?<=[.!?])\s+', para)
-                for sent in sentences:
-                    if len(current_chunk) + len(sent) + 1 <= chunk_size:
-                        if current_chunk:
-                            current_chunk += " " + sent
-                        else:
-                            current_chunk = sent
-                    else:
-                        if current_chunk:
-                            raw_chunks.append(current_chunk)
-                        if len(sent) > chunk_size:
-                            # Hard split very long sentence
-                            for i in range(0, len(sent), chunk_size - chunk_overlap):
-                                raw_chunks.append(sent[i:i+chunk_size])
-                            current_chunk = ""
-                        else:
-                            current_chunk = sent
+            if current:
+                raw_chunks.append(current)
 
-    if current_chunk:
-        raw_chunks.append(current_chunk)
+            overlap = current[-chunk_overlap:] if chunk_overlap else ""
+            current = f"{overlap} {paragraph}".strip()
 
-    # Format chunks with chunk index and metadata
+    if current:
+        raw_chunks.append(current)
+
     formatted_chunks = []
-    for idx, chunk_text in enumerate(raw_chunks):
+
+    document_id = metadata.get("doc_id", "doc")
+
+    for index, chunk_text in enumerate(raw_chunks):
         chunk_text = chunk_text.strip()
-        if chunk_text:
-            chunk_data = {
-                'id': f"{metadata.get('doc_id', 'doc')}_chunk_{idx}",
-                'text': chunk_text,
-                'chunk_index': idx,
-                'metadata': metadata.copy()
-            }
-            formatted_chunks.append(chunk_data)
+
+        if not chunk_text:
+            continue
+
+        formatted_chunks.append({
+            "id": f"{document_id}_chunk_{index}",
+            "text": chunk_text,
+            "chunk_index": index,
+            "metadata": metadata.copy()
+        })
 
     return formatted_chunks

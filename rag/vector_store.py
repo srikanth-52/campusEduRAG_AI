@@ -1,117 +1,132 @@
+from threading import RLock
 
-import os
-import json
-import pickle
-import numpy as np
-from pathlib import Path
-from django.conf import settings
-from .embeddings import EmbeddingEngine
+from django.db import transaction
+from django.db.models import Count, Max
+from sklearn.feature_extraction.text import TfidfVectorizer
+from sklearn.metrics.pairwise import cosine_similarity
+
+from rag.models import RAGChunk
 
 
 class VectorStore:
     """
-    Persistent Vector Store for RAG Document Chunks and Metadata.
-    Uses writable temporary storage on Vercel.
+    PostgreSQL-backed Vector Store for serverless deployments (Vercel + Supabase).
+    Stores chunk text and metadata in `rag_ragchunk` and rebuilds TF-IDF vectors in memory.
     """
 
-    def __init__(self, db_dir=None):
-        if db_dir:
-            self.db_dir = Path(db_dir)
-        elif os.getenv("VERCEL"):
-            self.db_dir = Path("/tmp/vector_db")
-        elif hasattr(settings, "VECTOR_DB_DIR"):
-            self.db_dir = Path(settings.VECTOR_DB_DIR)
-        else:
-            self.db_dir = Path(settings.BASE_DIR) / "vector_db"
-
-        self.db_dir.mkdir(parents=True, exist_ok=True)
-
-        self.chunks_file = self.db_dir / "chunks.json"
-        self.engine_file = self.db_dir / "vectorizer.pkl"
-        self.vectors_file = self.db_dir / "vectors.npy"
-
+    def __init__(self):
         self.chunks = []
-        self.vectors = np.array([])
-        self.embedding_engine = EmbeddingEngine()
-
+        self.vectorizer = None
+        self.vectors = None
+        self._signature = None
+        self.lock = RLock()
         self.load()
 
+    def _current_db_signature(self):
+        agg = RAGChunk.objects.aggregate(total=Count("id"), max_id=Max("id"))
+        return (agg["total"] or 0, agg["max_id"] or 0)
+
+    def _ensure_fresh(self):
+        """Reload chunks from PostgreSQL if another serverless instance updated them."""
+        try:
+            sig = self._current_db_signature()
+        except Exception:
+            return
+        if sig != self._signature:
+            self.load()
+
     def load(self):
-        """Loads chunks, fitted vectorizer, and vectors from disk."""
-        if self.chunks_file.exists():
-            try:
-                with open(self.chunks_file, "r", encoding="utf-8") as f:
-                    self.chunks = json.load(f)
-            except Exception as e:
-                print(f"Error loading chunks.json: {e}")
-                self.chunks = []
+        with self.lock:
+            rows = list(
+                RAGChunk.objects.all().values(
+                    "chunk_id",
+                    "document_id",
+                    "text",
+                    "metadata",
+                )
+            )
 
-        if self.engine_file.exists() and self.vectors_file.exists():
-            try:
-                with open(self.engine_file, "rb") as f:
-                    self.embedding_engine = pickle.load(f)
-
-                self.vectors = np.load(self.vectors_file)
-            except Exception as e:
-                print(f"Error loading vector index: {e}")
-                self.rebuild_index()
-
-        elif self.chunks:
+            self.chunks = [
+                {
+                    "id": row["chunk_id"],
+                    "text": row["text"],
+                    "metadata": row["metadata"] or {},
+                    "document_id": row["document_id"],
+                }
+                for row in rows
+            ]
+            self._signature = self._current_db_signature()
             self.rebuild_index()
 
     def save(self):
-        """Persists chunks, vectorizer, and vectors to disk."""
-        try:
-            self.db_dir.mkdir(parents=True, exist_ok=True)
-
-            with open(self.chunks_file, "w", encoding="utf-8") as f:
-                json.dump(self.chunks, f, ensure_ascii=False, indent=2)
-
-            with open(self.engine_file, "wb") as f:
-                pickle.dump(self.embedding_engine, f)
-
-            if self.vectors.size > 0:
-                np.save(self.vectors_file, self.vectors)
-
-        except Exception as e:
-            print(f"Error saving vector store: {e}")
+        # Chunks are persisted in PostgreSQL via add_chunks/delete_documents_by_metadata.
+        return
 
     def rebuild_index(self):
-        """Re-fits the embedding engine and re-computes vectors."""
-        if not self.chunks:
-            self.vectors = np.array([])
-            self.save()
+        with self.lock:
+            texts = [chunk["text"] for chunk in self.chunks]
+
+            if not texts:
+                self.vectorizer = None
+                self.vectors = None
+                return
+
+            vectorizer = TfidfVectorizer(
+                ngram_range=(1, 2),
+                max_df=0.95,
+                min_df=1,
+                sublinear_tf=True,
+                stop_words="english",
+            )
+
+            try:
+                vectors = vectorizer.fit_transform(texts)
+            except ValueError:
+                self.vectorizer = None
+                self.vectors = None
+                return
+
+            self.vectorizer = vectorizer
+            self.vectors = vectors
+
+    def add_chunks(self, chunks, rebuild=True):
+        if not chunks:
             return
 
-        corpus = [c["text"] for c in self.chunks]
-        self.vectors = self.embedding_engine.fit_transform(corpus)
-        self.save()
+        with self.lock:
+            with transaction.atomic():
+                for chunk in chunks:
+                    metadata = chunk.get("metadata") or {}
+                    document_id = metadata.get("doc_id")
 
-    def add_chunks(self, new_chunks):
-        """Adds chunks and rebuilds the vector index."""
-        if not new_chunks:
+                    if document_id is None:
+                        raise ValueError("Every chunk must contain metadata.doc_id.")
+
+                    RAGChunk.objects.update_or_create(
+                        chunk_id=str(chunk["id"]),
+                        defaults={
+                            "document_id": int(document_id),
+                            "text": chunk["text"],
+                            "metadata": metadata,
+                        },
+                    )
+
+            if rebuild:
+                self.load()
+
+    def delete_documents_by_metadata(self, key_or_filter, value=None, rebuild=True):
+        if not key_or_filter:
             return
 
-        existing_ids = {c["id"] for c in self.chunks}
+        if isinstance(key_or_filter, dict):
+            metadata_filter = key_or_filter
+        else:
+            metadata_filter = {key_or_filter: value}
 
-        for chunk in new_chunks:
-            if chunk["id"] not in existing_ids:
-                self.chunks.append(chunk)
-                existing_ids.add(chunk["id"])
-
-        self.rebuild_index()
-
-    def delete_documents_by_metadata(self, key, value):
-        """Removes chunks matching a metadata key-value."""
-        initial_len = len(self.chunks)
-
-        self.chunks = [
-            c for c in self.chunks
-            if c.get("metadata", {}).get(key) != value
-        ]
-
-        if len(self.chunks) != initial_len:
-            self.rebuild_index()
+        with self.lock:
+            RAGChunk.objects.filter(metadata__contains=metadata_filter).delete()
+            if rebuild:
+                self.load()
 
     def similarity_search(
         self,
@@ -119,79 +134,77 @@ class VectorStore:
         top_k=4,
         department_filter=None,
         doc_type_filter=None,
-        min_threshold=0.02
+        min_threshold=0.02,
     ):
-        """Searches for the most relevant document chunks."""
-
-        if not self.chunks or not self.embedding_engine.is_fitted:
+        if not query or not query.strip():
             return []
 
-        query_vec = self.embedding_engine.transform([query])
+        with self.lock:
+            self._ensure_fresh()
+            if not self.chunks or self.vectorizer is None or self.vectors is None:
+                return []
 
-        if query_vec.size == 0 or self.vectors.size == 0:
-            return []
+            query_vector = self.vectorizer.transform([query])
+            scores = cosine_similarity(query_vector, self.vectors).flatten()
+            sorted_indices = scores.argsort()[::-1]
 
-        sims = self.embedding_engine.compute_similarity(
-            query_vec, self.vectors
-        )
+            results = []
+            for index in sorted_indices:
+                score = float(scores[index])
+                chunk = self.chunks[index]
+                metadata = chunk.get("metadata") or {}
 
-        sorted_indices = np.argsort(sims)[::-1]
+                if department_filter and department_filter != "ALL":
+                    chunk_dept = (
+                        metadata.get("department_code")
+                        or metadata.get("department")
+                        or "ALL"
+                    )
+                    if chunk_dept != "ALL" and str(chunk_dept) != str(department_filter):
+                        continue
 
-        results = []
-
-        for idx in sorted_indices:
-            score = float(sims[idx])
-            chunk = self.chunks[idx]
-            meta = chunk.get("metadata", {})
-
-            if department_filter and department_filter != "ALL":
-                chunk_dept = meta.get("department_code", "ALL")
-
-                if chunk_dept != "ALL" and chunk_dept != department_filter:
+                if doc_type_filter and str(metadata.get("doc_type")) != str(doc_type_filter):
                     continue
 
-            if doc_type_filter:
-                if meta.get("doc_type") != doc_type_filter:
-                    continue
+                if score >= min_threshold or len(results) == 0:
+                    results.append(
+                        {
+                            "id": chunk["id"],
+                            "text": chunk["text"],
+                            "score": round(score, 4),
+                            "metadata": metadata,
+                        }
+                    )
 
-            if score >= min_threshold or len(results) == 0:
-                results.append({
-                    "id": chunk["id"],
-                    "text": chunk["text"],
-                    "score": round(score, 4),
-                    "metadata": meta
-                })
+                if len(results) >= top_k:
+                    break
 
-            if len(results) >= top_k:
-                break
-
-        return results
+            return results
 
     def get_stats(self):
-        """Returns vector store statistics."""
-        return {
-            "total_chunks": len(self.chunks),
-            "indexed_documents": len(set(
-                c.get("metadata", {}).get("doc_id")
-                for c in self.chunks
-                if c.get("metadata", {}).get("doc_id")
-            )),
-            "is_fitted": self.embedding_engine.is_fitted,
-            "vector_dimension": (
-                self.vectors.shape[1]
-                if self.vectors.size > 0 else 0
-            ),
-        }
+        with self.lock:
+            self._ensure_fresh()
+            indexed_count = len({chunk["document_id"] for chunk in self.chunks})
+            vector_dim = (
+                int(self.vectors.shape[1]) if self.vectors is not None else 0
+            )
+            return {
+                "total_chunks": len(self.chunks),
+                "indexed_documents": indexed_count,
+                "total_documents": indexed_count,
+                "is_fitted": self.vectorizer is not None,
+                "vector_dimension": vector_dim,
+            }
 
 
-_vector_store_instance = None
+_vector_store = None
+_vector_store_lock = RLock()
 
 
 def get_vector_store():
-    """Singleton getter for VectorStore."""
-    global _vector_store_instance
+    global _vector_store
 
-    if _vector_store_instance is None:
-        _vector_store_instance = VectorStore()
-
-    return _vector_store_instance
+    with _vector_store_lock:
+        if _vector_store is None:
+            _vector_store = VectorStore()
+        return _vector_store

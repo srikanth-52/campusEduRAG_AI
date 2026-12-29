@@ -416,26 +416,45 @@ def notices_management_view(request):
 
 @admin_required
 def reindex_all_view(request):
-    """Reindexes all uploaded documents into the RAG vector store."""
+    """Reindexes all uploaded documents into the persistent PostgreSQL RAG store."""
+    from rag.models import RAGChunk
+
     docs = CollegeDocument.objects.all()
+
     total_indexed = 0
     total_chunks = 0
-    
-    # Reset vector store chunks
+    errors = []
+
+    # Clear persistent RAG chunks and refresh in-memory vector store
+    RAGChunk.objects.all().delete()
     vs = get_vector_store()
-    vs.chunks = []
-    vs.rebuild_index()
+    vs.load()
 
     for doc in docs:
         try:
             chunks = process_and_index_document(doc)
-            total_chunks += chunks
-            total_indexed += 1
+            if chunks > 0:
+                total_indexed += 1
+                total_chunks += chunks
         except Exception as e:
-            print(f"Error indexing doc {doc.id}: {e}")
+            errors.append(f"Document {doc.id}: {e}")
+            print(f"Reindex error: {e}")
 
-    messages.success(request, f"RAG Knowledge Base Re-indexed: Processed {total_indexed} documents ({total_chunks} vector chunks).")
+    if errors:
+        messages.warning(
+            request,
+            f"Indexed {total_indexed} documents with {total_chunks} chunks. "
+            f"{len(errors)} documents failed."
+        )
+    else:
+        messages.success(
+            request,
+            f"Successfully indexed {total_indexed} documents "
+            f"with {total_chunks} chunks."
+        )
+
     return redirect('administration:dashboard')
+
 
 @admin_required
 def query_logs_view(request):

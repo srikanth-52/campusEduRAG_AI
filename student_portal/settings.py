@@ -57,6 +57,7 @@ INSTALLED_APPS = [
     'examinations.apps.ExaminationsConfig',
     'notices.apps.NoticesConfig',
     'documents.apps.DocumentsConfig',
+    'rag.apps.RagConfig',
     'chatbot.apps.ChatbotConfig',
     'communication.apps.CommunicationConfig',
     'fees.apps.FeesConfig',

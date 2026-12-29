@@ -1,88 +1,109 @@
+from io import BytesIO
 import os
-import pypdf
+
+from django.db import transaction
 from django.utils import timezone
+from pypdf import PdfReader
+
 from rag.text_splitter import split_text_into_chunks
 from rag.vector_store import get_vector_store
 
-def extract_text_from_file(file_path):
-    """Extract raw text from PDF, TXT, MD, and other document formats."""
-    if not os.path.exists(file_path):
-        return ""
 
-    ext = os.path.splitext(file_path)[1].lower()
-    text = ""
+def extract_text_from_pdf(file_bytes):
+    reader = PdfReader(BytesIO(file_bytes))
+    pages = []
 
-    if ext == '.pdf':
-        try:
-            reader = pypdf.PdfReader(file_path)
-            pages_text = []
-            for i, page in enumerate(reader.pages):
-                extracted = page.extract_text()
-                if extracted:
-                    pages_text.append(f"[Page {i+1}]\n{extracted}")
-            text = "\n\n".join(pages_text)
-        except Exception as e:
-            print(f"Error reading PDF {file_path}: {e}")
-            # Fallback reading as text if possible
-            try:
-                with open(file_path, 'r', encoding='utf-8', errors='ignore') as f:
-                    text = f.read()
-            except Exception:
-                pass
+    for page in reader.pages:
+        page_text = page.extract_text()
+        if page_text:
+            pages.append(page_text)
 
-    elif ext in ('.txt', '.md', '.csv', '.json', '.html'):
-        try:
-            with open(file_path, 'r', encoding='utf-8', errors='ignore') as f:
-                text = f.read()
-        except Exception as e:
-            print(f"Error reading text file {file_path}: {e}")
+    return "\n\n".join(pages)
 
-    return text.strip()
+
+def extract_text_from_bytes(file_bytes, filename=""):
+    """Extract readable text from PDF, TXT, MD, CSV, and other text files."""
+    ext = os.path.splitext(filename or "")[1].lower()
+
+    if ext == ".pdf":
+        return extract_text_from_pdf(file_bytes)
+
+    if ext in (".txt", ".md", ".csv", ".json", ".log"):
+        return file_bytes.decode("utf-8", errors="ignore")
+
+    # Fallback: try PDF first if header matches, otherwise decode as UTF-8 text
+    if file_bytes.startswith(b"%PDF"):
+        return extract_text_from_pdf(file_bytes)
+
+    return file_bytes.decode("utf-8", errors="ignore")
+
 
 def process_and_index_document(college_doc):
-    """Extracts text from a CollegeDocument, splits into chunks, and saves to Vector Store."""
-    file_path = college_doc.file.path
-    raw_text = extract_text_from_file(file_path)
+    if not college_doc.file:
+        raise ValueError("The document does not have an uploaded file.")
 
-    if not raw_text:
-        # Fallback to description if document text is empty
-        raw_text = college_doc.description or college_doc.title
+    with college_doc.file.open("rb") as file_object:
+        file_bytes = file_object.read()
 
-    # Header metadata context for chunks
-    doc_meta_header = f"DOCUMENT: {college_doc.title}\nTYPE: {college_doc.get_document_type_display()}"
-    if college_doc.department:
-        doc_meta_header += f"\nDEPARTMENT: {college_doc.department.name} ({college_doc.department.code})"
-    if college_doc.subject:
-        doc_meta_header += f"\nSUBJECT: {college_doc.subject.name} ({college_doc.subject.code})"
+    if not file_bytes:
+        raise ValueError("The uploaded document is empty.")
 
-    full_content = f"{doc_meta_header}\n\nCONTENT:\n{raw_text}"
+    text = extract_text_from_bytes(file_bytes, college_doc.file.name)
 
-    # Split into chunks
+    if not text.strip():
+        raise ValueError(
+            "No readable text was extracted from this document. "
+            "Scanned PDFs may require OCR."
+        )
+
+    dept_name = college_doc.department.name if college_doc.department else "General"
+    dept_code = college_doc.department.code if college_doc.department else "ALL"
+    subject_name = str(college_doc.subject) if college_doc.subject else ""
+
+    try:
+        file_url = college_doc.file.url or ""
+    except Exception:
+        file_url = ""
+
+    metadata = {
+        "doc_id": college_doc.id,
+        "title": college_doc.title,
+        "doc_type": college_doc.document_type,
+        "doc_type_display": college_doc.get_document_type_display(),
+        "department": dept_name,
+        "department_name": dept_name,
+        "department_code": dept_code,
+        "subject": subject_name,
+        "description": college_doc.description or "",
+        "file_name": college_doc.file.name,
+        "file_url": file_url,
+    }
+
     chunks = split_text_into_chunks(
-        text=full_content,
+        text,
         chunk_size=500,
         chunk_overlap=60,
-        metadata={
-            'doc_id': college_doc.id,
-            'title': college_doc.title,
-            'doc_type': college_doc.document_type,
-            'doc_type_display': college_doc.get_document_type_display(),
-            'department_code': college_doc.department.code if college_doc.department else 'ALL',
-            'department_name': college_doc.department.name if college_doc.department else 'All Departments',
-            'subject_code': college_doc.subject.code if college_doc.subject else 'N/A',
-            'file_url': college_doc.file.url if college_doc.file else '',
-        }
+        metadata=metadata,
     )
 
-    if chunks:
-        vector_store = get_vector_store()
-        # Remove existing chunks for this doc_id if re-indexing
-        vector_store.delete_documents_by_metadata('doc_id', college_doc.id)
-        vector_store.add_chunks(chunks)
+    if not chunks:
+        raise ValueError("No text chunks were generated.")
+
+    vector_store = get_vector_store()
+
+    with transaction.atomic():
+        vector_store.delete_documents_by_metadata({"doc_id": college_doc.id}, rebuild=False)
+        vector_store.add_chunks(chunks, rebuild=True)
 
         college_doc.is_indexed_in_rag = True
         college_doc.chunk_count = len(chunks)
         college_doc.indexed_at = timezone.now()
-        college_doc.save(update_fields=['is_indexed_in_rag', 'chunk_count', 'indexed_at'])
+        college_doc.save(
+            update_fields=[
+                "is_indexed_in_rag",
+                "chunk_count",
+                "indexed_at",
+            ]
+        )
 
     return len(chunks)
